@@ -39,14 +39,14 @@ class ConnectToOptiTrack :  public flow::BaseObject
 public:
 //    SOFA_CLASS(ConnectToOptiTrack,flow::BaseObject);
 //    typedef flow::Rigid::Coord VecCoord;
+    Data<unsigned> d_scheduler;
+
     typedef flow::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
     ConnectToOptiTrack();
 
     virtual ~ConnectToOptiTrack();
-
-//    void handleEvent(sofa::core::objectmodel::Event *);
 
     Data<std::string> d_addr;
     Data<int> d_port;

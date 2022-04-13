@@ -9,22 +9,20 @@
 #include <ros2/flow/helper/Messaging.h>
 #include <stdio.h>
 #include <sys/socket.h>
-
 #include <exception>
 #include <stdexcept>
-
 #include <GL/gl.h>
-
 #include "ConnectToOptiTrack.h"
 
 int NatNetVersion[4] = {0, 0, 0, 0};
-int ServerVersion[4] = {0, 0, 0, 0};
+int ServerVersion[4] = {2, 9, 0, 0};
 
 namespace ros2::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
-    : d_addr(initData(&d_addr, std::string("239.255.42.99"), "address", "Ip address"))
-    , d_port(initData(&d_port, 1511, "port", "Port"))
+    : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler"))
+    , d_addr(initData(&d_addr, std::string("239.255.42.99"), "Multicast address", "Multicast address"))
+    , d_port(initData(&d_port, 1511, "data port", "data port"))
     , d_trackedMarkers(initData(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
     , d_markersComposingRigid(initData(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
     , d_trackedRigidMarkers(initData(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
@@ -125,6 +123,7 @@ void OptiTrack_thread::init(const char *addr, int port) {
     d_DataSocket = socket(AF_INET, SOCK_DGRAM, 0);
     if (d_DataSocket == INVALID_SOCKET) {
         std::cerr << "ERROR: socket unsuccessful" << std::endl;
+        close(d_DataSocket);
         return;
     }
 
@@ -133,6 +132,7 @@ void OptiTrack_thread::init(const char *addr, int port) {
     retval    = setsockopt(d_DataSocket, SOL_SOCKET, SO_REUSEADDR, (char *)&value, sizeof(value));
     if (retval == SOCKET_ERROR) {
         std::cerr << "ERROR: Socket Creation Failed" << std::endl;
+        close(d_DataSocket);
         return;
     }
 
@@ -142,6 +142,7 @@ void OptiTrack_thread::init(const char *addr, int port) {
     m_MySocketAddr.sin_addr.s_addr = htonl(INADDR_ANY);
     if (bind(d_DataSocket, (struct sockaddr *)&m_MySocketAddr, sizeof(struct sockaddr)) == SOCKET_ERROR) {
         std::cerr << "ERROR: Bind Failed" << std::endl;
+        close(d_DataSocket);
         return;
     }
 
@@ -152,6 +153,7 @@ void OptiTrack_thread::init(const char *addr, int port) {
     retval                    = setsockopt(d_DataSocket, IPPROTO_IP, IP_ADD_MEMBERSHIP, (char *)&Mreq, sizeof(Mreq));
     if (retval == SOCKET_ERROR) {
         std::cerr << "ERROR: join multicast group Failed " << addr << std::endl;
+        close(d_DataSocket);
         return;
     }
 
@@ -160,6 +162,7 @@ void OptiTrack_thread::init(const char *addr, int port) {
     tv.tv_usec = 100000;
     if (int err = setsockopt(d_DataSocket, SOL_SOCKET, SO_RCVTIMEO, (char *)&tv, sizeof(tv))) {
         std::cerr << "ERROR: setsockopt unsuccessful " << err << std::endl;
+        close(d_DataSocket);
         return;
     }
 
@@ -172,8 +175,13 @@ void OptiTrack_thread::threadReceiveFunction() {
     //    int status = recv(d_DataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0);
     if (status == SOCKET_ERROR) {
         std::cerr << "ERROR: recvfrom unsuccessful OptiTrack_thread  !" << std::endl;
+        close(d_DataSocket);
         return;
     }
+    else{
+      std::cout << "threadReceiveFunction::status: Success "  << std::endl;
+    }
+
 
     // wait that the copy is finiseh by the thread
     simu->ready_thread = 1;

@@ -1,13 +1,10 @@
 #include "ConnectToOptiTrack.inl"
+#include <ros2/flow/ObjectFactory.h>
 
 namespace ros2::optitrack {
 
-//SOFA_DECL_CLASS(ConnectToOptiTrack)
-
-//int ConnectToOptiTrackClass = core::RegisterObject("Connection to Motive")
-//.add< ConnectToOptiTrack >();
-
-
+int ConnectToOptiTrackClass = flow::RegisterObject("ConnectToOptiTrack")
+.add<ConnectToOptiTrack>();
 }
 
 
