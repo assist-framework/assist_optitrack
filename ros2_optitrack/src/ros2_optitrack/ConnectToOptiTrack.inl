@@ -14,7 +14,7 @@
 #include <GL/gl.h>
 #include "ConnectToOptiTrack.h"
 
-int NatNetVersion[4] = {0, 0, 0, 0};
+int NatNetVersion[4] = {2, 9, 0, 0};
 int ServerVersion[4] = {2, 9, 0, 0};
 
 namespace ros2::optitrack {
@@ -31,6 +31,10 @@ ConnectToOptiTrack::ConnectToOptiTrack()
     , d_drawMarkers(initData(&d_drawMarkers, true, "drawMarkers", "If true draws each detected markers"))
     , d_drawScaleMarkers(initData(&d_drawScaleMarkers, 0.5, "drawScale", "draw markers color"))
     , d_drawColor(initData(&d_drawColor, Vector3(1, 0, 0), "drawColor", "draw markers color")) {
+
+    c_scheduler.addInput(&d_scheduler);
+    c_scheduler.addOutput(&d_trackedRigidMarkers);
+    c_scheduler.addOutput(&d_drawRigid);
     thread     = NULL;
     run_thread = false;
 }
@@ -49,6 +53,7 @@ void ConnectToOptiTrack::init() { getData(); }
 void ConnectToOptiTrack::getData() {
     if (d_port.getValue() == 0) return;
 
+//    std::cout << "get Data" << std::endl;
     if (!run_thread) {
         if (thread != NULL) delete thread;
         ready_thread = 1;  // sleep
@@ -66,50 +71,6 @@ void ConnectToOptiTrack::getData() {
     if (!m_otherMarkers.empty()) d_markersComposingRigid.setValue(m_otherMarkers);
 }
 
-void ConnectToOptiTrack::draw(const flow::gl::VisualParams *vparams) {
-    if (d_drawScaleMarkers.getValue() == 0.0) return;
-
-    if (d_drawMarkers.getValue()) {
-        for (unsigned i = 0; i < d_trackedMarkers.getValue().size(); i++) {
-            glDisable(GL_LIGHTING);
-            glColor3f(d_drawColor.getValue()[0], d_drawColor.getValue()[1], d_drawColor.getValue()[2]);
-            vparams->drawTool()->drawSphere(d_trackedMarkers.getValue()[i], d_drawScaleMarkers.getValue());
-            std::ostringstream convert;  // stream used for the conversion
-            convert << i;                // insert the textual representation of 'Number' in the characters in the stream
-            vparams->drawTool()->draw3DText(d_trackedMarkers.getValue()[i], d_drawScaleMarkers.getValue() * 5,
-                                            Vec4f(d_drawColor.getValue()[0], d_drawColor.getValue()[1], d_drawColor.getValue()[2], 1), convert.str().c_str());
-        }
-    }
-
-    if (d_drawRigid.getValue()) {
-        for (unsigned i = 0; i < d_trackedRigidMarkers.getValue().size(); i++) {
-            glDisable(GL_LIGHTING);
-            glColor3f(d_drawColor.getValue()[0], d_drawColor.getValue()[1], d_drawColor.getValue()[2]);
-            Vector3 C = d_trackedRigidMarkers.getValue()[i].getCenter();
-            Quatd Q    = d_trackedRigidMarkers.getValue()[i].getOrientation();
-
-            Vector3 pX = Q.rotate(Vector3(1, 0, 0));
-            Vector3 pY = Q.rotate(Vector3(0, 1, 0));
-            Vector3 pZ = Q.rotate(Vector3(0, 0, 1));
-
-            vparams->drawTool()->drawArrow(C, C + pX * d_drawScaleMarkers.getValue() * 10, d_drawScaleMarkers.getValue(), Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
-            vparams->drawTool()->drawArrow(C, C + pY * d_drawScaleMarkers.getValue() * 10, d_drawScaleMarkers.getValue(), Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
-            vparams->drawTool()->drawArrow(C, C + pZ * d_drawScaleMarkers.getValue() * 10, d_drawScaleMarkers.getValue(), Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
-        }
-
-        for (unsigned i = 0; i < d_markersComposingRigid.getValue().size(); i++) {
-            for (unsigned j = 0; j < d_markersComposingRigid.getValue()[i].size(); j++) {
-                glDisable(GL_LIGHTING);
-                glColor3f(d_drawColor.getValue()[1], d_drawColor.getValue()[0], d_drawColor.getValue()[2]);
-                vparams->drawTool()->drawSphere(d_markersComposingRigid.getValue()[i][j], d_drawScaleMarkers.getValue());
-                std::ostringstream convert;  // stream used for the conversion
-                convert << (j);              // insert the textual representation of 'Number' in the characters in the stream
-                vparams->drawTool()->draw3DText(d_markersComposingRigid.getValue()[i][j], d_drawScaleMarkers.getValue() * 5,
-                                                Vec4f(d_drawColor.getValue()[1], d_drawColor.getValue()[0], d_drawColor.getValue()[2], 1), convert.str().c_str());
-            }
-        }
-    }
-}
 
 ////
 ////Thread functions
@@ -157,6 +118,8 @@ void OptiTrack_thread::init(const char *addr, int port) {
         return;
     }
 
+    std::cout << "Mreq:" << Mreq.imr_interface.s_addr << std::endl;
+
     struct timeval tv;
     tv.tv_sec  = 0;
     tv.tv_usec = 100000;
@@ -177,19 +140,23 @@ void OptiTrack_thread::threadReceiveFunction() {
         std::cerr << "ERROR: recvfrom unsuccessful OptiTrack_thread  !" << std::endl;
         close(d_DataSocket);
         return;
-    }
-    else{
-      std::cout << "threadReceiveFunction::status: Success "  << std::endl;
-    }
+    }   
 
 
     // wait that the copy is finiseh by the thread
     simu->ready_thread = 1;
     unpack(m_threadData);
+
     simu->ready_thread = 0;
 }
 
 void OptiTrack_thread::unpack(char *ptr) {
+
+//    std::cout << "threadReceiveFunction::unpack::lengthdata:" << strlen(ptr)  << std::endl;
+    for( int i = 0 ; i < strlen(ptr) ; i ++ ){
+            std::cout << (int)ptr[i] << " ";
+        }
+    std::cout << std::endl;
     simu->m_trackedMarkers.clear();
     simu->m_trackedRigidMarkers.clear();
     simu->m_otherMarkers.clear();
@@ -208,6 +175,10 @@ void OptiTrack_thread::unpack(char *ptr) {
         printf("Unrecognized Packet Type.\n");
         return;
     }
+    else{
+//        std::cout << "Good Message ID" << std::endl;
+    }
+
 
     // frame number
     int frameNumber = 0;
@@ -270,6 +241,7 @@ void OptiTrack_thread::unpack(char *ptr) {
     // rigid bodies
     int nRigidBodies = 0;
     memcpy(&nRigidBodies, ptr, 4);
+    std::cout << "nRigidBodies:"  << nRigidBodies << std::endl;
     ptr += 4;
     if ((nRigidBodies < 999) || (nRigidBodies >= 0)) {
         for (int j = 0; j < nRigidBodies; j++) {
@@ -300,6 +272,7 @@ void OptiTrack_thread::unpack(char *ptr) {
             ptr += 4;
 
             simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
+            std::cout << "m_trackedRigidMarkers :" << simu->m_trackedRigidMarkers[0] << std::endl;
         }
     }
 }

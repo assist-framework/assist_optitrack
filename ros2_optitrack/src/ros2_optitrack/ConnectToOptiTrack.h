@@ -34,7 +34,7 @@ namespace ros2::optitrack {
 //using namespace ros2;
 using flow::Data;
 
-class ConnectToOptiTrack :  public flow::BaseObject
+class ConnectToOptiTrack : public flow::BaseObject
 {
 public:
 //    SOFA_CLASS(ConnectToOptiTrack,flow::BaseObject);
@@ -48,7 +48,10 @@ public:
 
     virtual ~ConnectToOptiTrack();
 
+    DataCallback c_scheduler;
     Data<std::string> d_addr;
+//    Data<std::string> server_addr;
+//    Data<std::string> local_addr;
     Data<int> d_port;
 
     Data<flow::vector<Vector3>>               d_trackedMarkers;
@@ -56,6 +59,7 @@ public:
     Data<flow::vector<Rigid>>                 d_trackedRigidMarkers;
 
     Data<bool> d_drawRigid;
+
     Data<bool> d_drawMarkers;
 
     Data<double> d_scale;
@@ -66,9 +70,6 @@ public:
 
     void getData();
 
-    void draw(const flow::gl::VisualParams* vparams);
-
-public:
     std::atomic<int> ready_thread;
 
     boost::thread * thread;
@@ -78,6 +79,7 @@ public:
     flow::vector<Vector3> m_trackedMarkers;
     flow::vector<flow::vector<Vector3> > m_otherMarkers;
     flow::vector<Rigid>  m_trackedRigidMarkers;
+
 };
 
 class OptiTrack_thread{
@@ -100,6 +102,7 @@ public:
     {
         this->simu = Opti_Classe;
         init(addr.c_str(),port);
+//        std::cout << "OptiTrack_thread constructor" << std::endl;
         threadReceiveFunction();
         simu->ready_thread = 0;
     }
@@ -107,6 +110,7 @@ public:
     void operator()(){
         while(simu->run_thread) {
             //Receive data from motive and unpack it
+//            std::cout << "OptiTrack_thread operator" << std::endl;
             threadReceiveFunction() ;
         }
         simu->run_thread = 0;
@@ -114,7 +118,6 @@ public:
         if (d_DataSocket != INVALID_SOCKET) close(d_DataSocket);
     }
 
-public:
     ConnectToOptiTrack *simu;
 };
 
