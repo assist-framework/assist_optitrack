@@ -29,11 +29,6 @@ public:
     Data<Vector3> d_drawColor;
 
     OptitrackViewer(ConnectToOptiTrack *opti) : flow::gl::VisualModel<ConnectToOptiTrack>(opti)
-    , d_active(initData(&d_drawMarkers,true,"Active","Active"))
-    , d_drawMarkers(initData(&d_drawMarkers,true,"Draw Markers","Draw Markers"))
-    , d_drawRigid(initData(&d_drawMarkers,true,"Draw Rigids","Draw Rigids"))
-    , d_drawScaleMarkers(initData(&d_drawScaleMarkers,1.0,"Scale Markers","Scale Markers"))
-    , d_drawColor(initData(&d_drawColor,Vector3(255,255,255),"Draw Colors","Draw Colors"))
     {}
 
     void draw(ConnectToOptiTrack *opti, const flow::gl::VisualParams *vparams);

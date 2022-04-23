@@ -118,7 +118,7 @@ void OptiTrack_thread::init(const char *addr, int port) {
         return;
     }
 
-    std::cout << "Mreq:" << Mreq.imr_interface.s_addr << std::endl;
+//    std::cout << "Mreq:" << Mreq.imr_interface.s_addr << std::endl;
 
     struct timeval tv;
     tv.tv_sec  = 0;
@@ -152,11 +152,6 @@ void OptiTrack_thread::threadReceiveFunction() {
 
 void OptiTrack_thread::unpack(char *ptr) {
 
-//    std::cout << "threadReceiveFunction::unpack::lengthdata:" << strlen(ptr)  << std::endl;
-    for( int i = 0 ; i < strlen(ptr) ; i ++ ){
-            std::cout << (int)ptr[i] << " ";
-        }
-    std::cout << std::endl;
     simu->m_trackedMarkers.clear();
     simu->m_trackedRigidMarkers.clear();
     simu->m_otherMarkers.clear();
@@ -241,7 +236,7 @@ void OptiTrack_thread::unpack(char *ptr) {
     // rigid bodies
     int nRigidBodies = 0;
     memcpy(&nRigidBodies, ptr, 4);
-    std::cout << "nRigidBodies:"  << nRigidBodies << std::endl;
+//    std::cout << "nRigidBodies:"  << nRigidBodies << std::endl;
     ptr += 4;
     if ((nRigidBodies < 999) || (nRigidBodies >= 0)) {
         for (int j = 0; j < nRigidBodies; j++) {
@@ -272,7 +267,7 @@ void OptiTrack_thread::unpack(char *ptr) {
             ptr += 4;
 
             simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
-            std::cout << "m_trackedRigidMarkers :" << simu->m_trackedRigidMarkers[0] << std::endl;
+//            std::cout << "m_trackedRigidMarkers :" << simu->m_trackedRigidMarkers[0] << std::endl;
         }
     }
 }

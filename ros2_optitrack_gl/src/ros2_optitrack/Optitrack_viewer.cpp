@@ -7,49 +7,59 @@ namespace ros2::optitrack {
     .add<ConnectToOptiTrack,OptitrackViewer>();
 
     void OptitrackViewer::draw(ConnectToOptiTrack *opti, const flow::gl::VisualParams *vparams) {
-        if (d_drawScaleMarkers.getValue() == 0.0) return;
-        else std::cout << "d_drawScaleMarkers" << std::endl;
+        if (opti->d_drawScaleMarkers.getValue() == 0.0) return;
 
         if (d_drawMarkers.getValue()) {
-            std::cout << "d_drawMarkers:" << std::endl;
+            std::cout << "d_trackedMarkers.getValue.size:" <<  opti->d_trackedMarkers.getValue().size() << std::endl;
 
-            for (unsigned i = 0; i < d_trackedMarkers.getValue().size(); i++) {
+            for (unsigned i = 0; i < opti->d_trackedMarkers.getValue().size(); i++) {
                 glDisable(GL_LIGHTING);
-                glColor3f(d_drawColor.getValue()[0], d_drawColor.getValue()[1], d_drawColor.getValue()[2]);
-                vparams->drawTool()->drawSphere(d_trackedMarkers.getValue()[i], d_drawScaleMarkers.getValue());
+                glColor3f(opti->d_drawColor.getValue()[0], opti->d_drawColor.getValue()[1], opti->d_drawColor.getValue()[2]);
+                vparams->drawTool()->drawSphere(opti->d_trackedMarkers.getValue()[i], opti->d_drawScaleMarkers.getValue());
                 std::ostringstream convert;  // stream used for the conversion
                 convert << i;                // insert the textual representation of 'Number' in the characters in the stream
-                vparams->drawTool()->draw3DText(d_trackedMarkers.getValue()[i], d_drawScaleMarkers.getValue() * 5,
-                                                Vec4f(d_drawColor.getValue()[0], d_drawColor.getValue()[1], d_drawColor.getValue()[2], 1), convert.str().c_str());
+                vparams->drawTool()->draw3DText(opti->d_trackedMarkers.getValue()[i],
+                                                opti->d_drawScaleMarkers.getValue() * 5,
+                                                Vec4f(opti->d_drawColor.getValue()[0],
+                                                      opti->d_drawColor.getValue()[1],
+                                                      opti->d_drawColor.getValue()[2], 1),
+                                                convert.str().c_str());
             }
         }
 
-        if (d_drawRigid.getValue()) {
-            std::cout << "d_drawRigid:" << std::endl;
-            for (unsigned i = 0; i < d_trackedRigidMarkers.getValue().size(); i++) {
+        if (opti->d_drawRigid.getValue()) {
+//            std::cout << "d_trackedRigidMarkers.getValue:" <<  opti->d_trackedRigidMarkers.getValue() << std::endl;
+            for (unsigned i = 0; i < opti->d_trackedRigidMarkers.getValue().size(); i++) {
                 glDisable(GL_LIGHTING);
-                glColor3f(d_drawColor.getValue()[0], d_drawColor.getValue()[1], d_drawColor.getValue()[2]);
-                Vector3 C = d_trackedRigidMarkers.getValue()[i].getCenter();
-                Quatd Q    = d_trackedRigidMarkers.getValue()[i].getOrientation();
+                glColor3f(opti->d_drawColor.getValue()[0], opti->d_drawColor.getValue()[1], opti->d_drawColor.getValue()[2]);
+                Vector3 C = opti->d_trackedRigidMarkers.getValue()[i].getCenter();
+                Quatd Q    = opti->d_trackedRigidMarkers.getValue()[i].getOrientation();
 
                 Vector3 pX = Q.rotate(Vector3(1, 0, 0));
                 Vector3 pY = Q.rotate(Vector3(0, 1, 0));
                 Vector3 pZ = Q.rotate(Vector3(0, 0, 1));
 
-                vparams->drawTool()->drawArrow(C, C + pX * d_drawScaleMarkers.getValue() * 10, d_drawScaleMarkers.getValue(), Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
-                vparams->drawTool()->drawArrow(C, C + pY * d_drawScaleMarkers.getValue() * 10, d_drawScaleMarkers.getValue(), Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
-                vparams->drawTool()->drawArrow(C, C + pZ * d_drawScaleMarkers.getValue() * 10, d_drawScaleMarkers.getValue(), Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
+                vparams->drawTool()->drawArrow(C, C + pX * opti->d_drawScaleMarkers.getValue() * 10, opti->d_drawScaleMarkers.getValue(), Vec4f(1.0f, 0.0f, 0.0f, 1.0f));
+                vparams->drawTool()->drawArrow(C, C + pY * opti->d_drawScaleMarkers.getValue() * 10, opti->d_drawScaleMarkers.getValue(), Vec4f(0.0f, 1.0f, 0.0f, 1.0f));
+                vparams->drawTool()->drawArrow(C, C + pZ * opti->d_drawScaleMarkers.getValue() * 10, opti->d_drawScaleMarkers.getValue(), Vec4f(0.0f, 0.0f, 1.0f, 1.0f));
             }
 
-            for (unsigned i = 0; i < d_markersComposingRigid.getValue().size(); i++) {
-                for (unsigned j = 0; j < d_markersComposingRigid.getValue()[i].size(); j++) {
+//              std::cout << "d_markersComposingRigid.getValue:" <<  opti->d_markersComposingRigid.getValue() << std::endl;
+            for (unsigned i = 0; i < opti->d_markersComposingRigid.getValue().size(); i++) {
+                std::cout << "opti->d_markersComposingRigid.getValue()[i].size() :"
+                          <<  opti->d_markersComposingRigid.getValue()[i].size() << std::endl;
+                for (unsigned j = 0; j < opti->d_markersComposingRigid.getValue()[i].size(); j++) {
                     glDisable(GL_LIGHTING);
-                    glColor3f(d_drawColor.getValue()[1], d_drawColor.getValue()[0], d_drawColor.getValue()[2]);
-                    vparams->drawTool()->drawSphere(d_markersComposingRigid.getValue()[i][j], d_drawScaleMarkers.getValue());
+                    glColor3f(opti->d_drawColor.getValue()[1], opti->d_drawColor.getValue()[0], opti->d_drawColor.getValue()[2]);
+//                    vparams->drawTool()->drawSphere(opti->d_markersComposingRigid.getValue()[i][j], opti->d_drawScaleMarkers.getValue());
                     std::ostringstream convert;  // stream used for the conversion
                     convert << (j);              // insert the textual representation of 'Number' in the characters in the stream
-                    vparams->drawTool()->draw3DText(d_markersComposingRigid.getValue()[i][j], d_drawScaleMarkers.getValue() * 5,
-                                                    Vec4f(d_drawColor.getValue()[1], d_drawColor.getValue()[0], d_drawColor.getValue()[2], 1), convert.str().c_str());
+                    vparams->drawTool()->draw3DText(opti->d_markersComposingRigid.getValue()[i][j],
+                                                    opti->d_drawScaleMarkers.getValue() * 5,
+                                                    Vec4f(opti->d_drawColor.getValue()[1],
+                                                          opti->d_drawColor.getValue()[0],
+                                                          opti->d_drawColor.getValue()[2], 1),
+                                                    convert.str().c_str());
                 }
             }
         }
