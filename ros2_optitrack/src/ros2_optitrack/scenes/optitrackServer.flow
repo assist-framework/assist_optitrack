@@ -1,0 +1,12 @@
+<?xml version="1.0" ?>
+<Node>
+    <RequiredPlugin plugin="libros2_optitrack" />
+    <RequiredPlugin plugin="libros2_plugin" />
+    <RequiredPlugin plugin="libros2_transport" />
+    <RequiredPlugin plugin="ros2_flow_qt" />
+    <RTScheduler name="BaseObject140039228835872" printLog="0" />
+    <Ros2Publisher name="BaseObject140039229909088" topic="/optitrack/rigidMarkers" data="@BaseObject140609521281440.trackedRigidMarkers" />
+    <Ros2Publisher name="BaseObject140039229940912" topic="/optitrack/labeledMarkers" data="@BaseObject140609521281440.markersComposingRigid" />
+    <Ros2Publisher name="BaseObject140039233572112" topic="/optitrack/unlabeledMakers" data="@BaseObject140609521281440.trackedMarkers" />
+    <ConnectToOptiTrack name="BaseObject140609521281440" scheduler="@BaseObject140039228835872.scheduler" trackedMarkers="0.0721635 -0.0607064 0.0734135 0.0728661 -0.0826075 0.0581535 0.0916532 -0.00709899 0.107425 0.0979163 -0.0669526 0.0649107 0.103155 0.0173008 0.0744927 0.124477 -0.0130814 0.0907562 0.153819 -0.0055268 0.0717904 0.139561 -0.0321127 0.0674566 0.0594627 -0.0396996 0.0564272 " markersComposingRigid="0.0399997 -0.00997481 0.075756 0.0671633 -0.0059134 0.0920202 0.0683307 -0.0359628 0.0928443  " trackedRigidMarkers="0.0583196 -0.0179827 0.0870751 -0.00900642 0.00449263 -0.00387931 -0.999942 " />
+</Node>

@@ -6,15 +6,13 @@
 #include <netdb.h>
 
 #include <ros2/flow/BaseObject.h>
-#include <ros2/flow/DataCallback.h>
+#include <ros2/flow/data/DataCallback.h>
 #include <ros2/flow/type/Mat.h>
 #include <vector>
 #include <ros2/flow/type/RigidTypes.h>
-#include <ros2/flow/helper/Messaging.h>
 #include <atomic>
 #include <boost/thread.hpp>
 #include <boost/bind.hpp>
-#include <ros2/flow/DataCallback.h>
 #include <ros2/flow/gl/VisualParams.h>
 
 
@@ -37,54 +35,49 @@ using flow::Data;
 class ConnectToOptiTrack : public flow::BaseObject
 {
 public:
-//    SOFA_CLASS(ConnectToOptiTrack,flow::BaseObject);
-//    typedef flow::Rigid::Coord VecCoord;
-    Data<unsigned> d_scheduler;
-
     typedef flow::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
-    ConnectToOptiTrack();
-
-    virtual ~ConnectToOptiTrack();
-
     DataCallback c_scheduler;
+    Data<unsigned> d_scheduler;
+
     Data<std::string> d_addr;
-//    Data<std::string> server_addr;
-//    Data<std::string> local_addr;
     Data<int> d_port;
+    Data<double> d_scale;
 
     Data<flow::vector<Vector3>>               d_trackedMarkers;
     Data<flow::vector<flow::vector<Vector3>>> d_markersComposingRigid;
     Data<flow::vector<Rigid>>                 d_trackedRigidMarkers;
 
-    Data<bool> d_drawRigid;
-
-    Data<bool> d_drawMarkers;
-
-    Data<double> d_scale;
-    Data<double> d_drawScaleMarkers;
+    Data<bool>    d_drawRigid;
+    Data<bool>    d_drawMarkers;
+    Data<double>  d_drawScaleMarkers;
     Data<Vector3> d_drawColor;
 
-    void init();
+    ConnectToOptiTrack();
+    virtual ~ConnectToOptiTrack();
 
+    void init();
     void getData();
 
-    std::atomic<int> ready_thread;
+    void acquire();
+    void release();
+    bool acquired();
+    bool tryAcquire();
 
-    boost::thread * thread;
-
-    bool run_thread;
-
+public:
     flow::vector<Vector3> m_trackedMarkers;
     flow::vector<flow::vector<Vector3> > m_otherMarkers;
     flow::vector<Rigid>  m_trackedRigidMarkers;
 
+    std::atomic<int> m_readyThread;
+    boost::thread * m_thread;
+    bool m_runThread;
 };
 
 class OptiTrack_thread{
 public:
-    SOCKET d_DataSocket;
+    SOCKET m_dataSocket;
     typedef flow::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
@@ -93,29 +86,25 @@ public:
     void threadReceiveFunction();
     void unpack(char* pData);
 
-    struct sockaddr_in m_MySocketAddr;
+    struct sockaddr_in m_mySocketAddr;
     char m_threadData[OPTITRACK_MAXBUFLEN];
 
     OptiTrack_thread(ConnectToOptiTrack *Opti_Classe, const std::string & addr, int port)
-        :d_DataSocket(INVALID_SOCKET)
-
+        :m_dataSocket(INVALID_SOCKET)
     {
         this->simu = Opti_Classe;
         init(addr.c_str(),port);
-//        std::cout << "OptiTrack_thread constructor" << std::endl;
         threadReceiveFunction();
-        simu->ready_thread = 0;
+        simu->release();
     }
 
     void operator()(){
-        while(simu->run_thread) {
-            //Receive data from motive and unpack it
-//            std::cout << "OptiTrack_thread operator" << std::endl;
+        while(simu->m_runThread)
+        {
             threadReceiveFunction() ;
         }
-        simu->run_thread = 0;
 
-        if (d_DataSocket != INVALID_SOCKET) close(d_DataSocket);
+        if (m_dataSocket != INVALID_SOCKET) close(m_dataSocket);
     }
 
     ConnectToOptiTrack *simu;

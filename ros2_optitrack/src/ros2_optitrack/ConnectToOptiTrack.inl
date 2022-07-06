@@ -1,18 +1,8 @@
 #pragma once
 
 #include <arpa/inet.h>
-#include <ros2/flow/BaseObject.h>
-#include <ros2/flow/DataCallback.h>
-#include <ros2/flow/type/Mat.h>
-#include <vector>
-#include <ros2/flow/type/RigidTypes.h>
-#include <ros2/flow/helper/Messaging.h>
-#include <stdio.h>
 #include <sys/socket.h>
-#include <exception>
-#include <stdexcept>
-#include <GL/gl.h>
-#include "ConnectToOptiTrack.h"
+#include <ros2_optitrack/ConnectToOptiTrack.h>
 
 int NatNetVersion[4] = {2, 9, 0, 0};
 int ServerVersion[4] = {2, 9, 0, 0};
@@ -27,48 +17,73 @@ ConnectToOptiTrack::ConnectToOptiTrack()
     , d_markersComposingRigid(initData(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
     , d_trackedRigidMarkers(initData(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
     , d_scale(initData(&d_scale, 1.0, "scale", "scale markers"))
-    , d_drawRigid(initData(&d_drawRigid, true, "drawRigid", "If true, draws rigid objects"))
-    , d_drawMarkers(initData(&d_drawMarkers, true, "drawMarkers", "If true draws each detected markers"))
-    , d_drawScaleMarkers(initData(&d_drawScaleMarkers, 0.5, "drawScale", "draw markers color"))
-    , d_drawColor(initData(&d_drawColor, Vector3(1, 0, 0), "drawColor", "draw markers color")) {
-
+    ,d_drawRigid        (initData(&d_drawRigid,false,     "drawRigid","d_drawRigid"))
+    ,d_drawMarkers      (initData(&d_drawMarkers,false,   "drawMarkers","d_drawMarkers"))
+    ,d_drawScaleMarkers (initData(&d_drawScaleMarkers,1.0,"drawScaleMarkers","d_drawScaleMarkers"))
+    ,d_drawColor        (initData(&d_drawColor,Vector3(0,1,1),  "drawColor","d_drawColor"))
+{
     c_scheduler.addInput(&d_scheduler);
-    c_scheduler.addOutput(&d_trackedRigidMarkers);
-    c_scheduler.addOutput(&d_drawRigid);
-    thread     = NULL;
-    run_thread = false;
+    c_scheduler.addCallback(std::bind(&ConnectToOptiTrack::getData,this));
+    m_thread     = NULL;
+    m_runThread = false;
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
     //(*outfile).close();
-    if (thread) {
-        std::cout << "Waiting to destroy the thread";
-        thread->interrupt();
-        delete thread;
+    if (m_thread) {
+        std::cout << "Waiting to destroy them_thread";
+        m_runThread = false;
+        m_thread->interrupt();
+        delete m_thread;
     }
 }
 
-void ConnectToOptiTrack::init() { getData(); }
+void ConnectToOptiTrack::init()
+{
+    getData();
+}
 
 void ConnectToOptiTrack::getData() {
     if (d_port.getValue() == 0) return;
 
-//    std::cout << "get Data" << std::endl;
-    if (!run_thread) {
-        if (thread != NULL) delete thread;
-        ready_thread = 1;  // sleep
-        thread       = new boost::thread(OptiTrack_thread(this, d_addr.getValue(), d_port.getValue()));
-        while (ready_thread == 1)
-            ;  // sleep
+    if (!m_runThread)
+    {
+        if (m_thread != NULL) delete m_thread;
+        acquire();  // sleep
+        m_thread       = new boost::thread(OptiTrack_thread(this, d_addr.getValue(), d_port.getValue()));
     }
 
-    while ((run_thread) && (ready_thread == 1))
+    while(acquired())
         ;  // sleep
 
     d_trackedMarkers.setValue(m_trackedMarkers);
-
     if (!m_trackedRigidMarkers.empty()) d_trackedRigidMarkers.setValue(m_trackedRigidMarkers);
     if (!m_otherMarkers.empty()) d_markersComposingRigid.setValue(m_otherMarkers);
+}
+
+void ConnectToOptiTrack::acquire()
+{
+    m_readyThread.store(1,std::memory_order_release);
+}
+
+bool ConnectToOptiTrack::tryAcquire()
+{
+    if(acquired())
+        return false;
+    else
+        acquire();
+    return true;
+}
+
+
+void ConnectToOptiTrack::release()
+{
+    m_readyThread.store(0,std::memory_order_release);
+}
+
+bool ConnectToOptiTrack::acquired()
+{
+    return m_readyThread.load(std::memory_order_acquire)==1;
 }
 
 
@@ -81,29 +96,29 @@ void OptiTrack_thread::init(const char *addr, int port) {
     MultiCastAddress.s_addr = inet_addr(addr);
 
     // Creation du socket m_DataSocket
-    d_DataSocket = socket(AF_INET, SOCK_DGRAM, 0);
-    if (d_DataSocket == INVALID_SOCKET) {
+    m_dataSocket = socket(AF_INET, SOCK_DGRAM, 0);
+    if (m_dataSocket == INVALID_SOCKET) {
         std::cerr << "ERROR: socket unsuccessful" << std::endl;
-        close(d_DataSocket);
+        close(m_dataSocket);
         return;
     }
 
     // allow multiple clients on same machine to use address/port
     int value = 1;
-    retval    = setsockopt(d_DataSocket, SOL_SOCKET, SO_REUSEADDR, (char *)&value, sizeof(value));
+    retval    = setsockopt(m_dataSocket, SOL_SOCKET, SO_REUSEADDR, (char *)&value, sizeof(value));
     if (retval == SOCKET_ERROR) {
         std::cerr << "ERROR: Socket Creation Failed" << std::endl;
-        close(d_DataSocket);
+        close(m_dataSocket);
         return;
     }
 
-    memset(&m_MySocketAddr, 0, sizeof(m_MySocketAddr));
-    m_MySocketAddr.sin_family      = AF_INET;
-    m_MySocketAddr.sin_port        = htons(port);
-    m_MySocketAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    if (bind(d_DataSocket, (struct sockaddr *)&m_MySocketAddr, sizeof(struct sockaddr)) == SOCKET_ERROR) {
+    memset(&m_mySocketAddr, 0, sizeof(m_mySocketAddr));
+    m_mySocketAddr.sin_family      = AF_INET;
+    m_mySocketAddr.sin_port        = htons(port);
+    m_mySocketAddr.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(m_dataSocket, (struct sockaddr *)&m_mySocketAddr, sizeof(struct sockaddr)) == SOCKET_ERROR) {
         std::cerr << "ERROR: Bind Failed" << std::endl;
-        close(d_DataSocket);
+        close(m_dataSocket);
         return;
     }
 
@@ -111,10 +126,10 @@ void OptiTrack_thread::init(const char *addr, int port) {
     struct ip_mreq Mreq;
     Mreq.imr_multiaddr        = MultiCastAddress;
     Mreq.imr_interface.s_addr = htonl(INADDR_ANY);
-    retval                    = setsockopt(d_DataSocket, IPPROTO_IP, IP_ADD_MEMBERSHIP, (char *)&Mreq, sizeof(Mreq));
+    retval                    = setsockopt(m_dataSocket, IPPROTO_IP, IP_ADD_MEMBERSHIP, (char *)&Mreq, sizeof(Mreq));
     if (retval == SOCKET_ERROR) {
         std::cerr << "ERROR: join multicast group Failed " << addr << std::endl;
-        close(d_DataSocket);
+        close(m_dataSocket);
         return;
     }
 
@@ -123,31 +138,30 @@ void OptiTrack_thread::init(const char *addr, int port) {
     struct timeval tv;
     tv.tv_sec  = 0;
     tv.tv_usec = 100000;
-    if (int err = setsockopt(d_DataSocket, SOL_SOCKET, SO_RCVTIMEO, (char *)&tv, sizeof(tv))) {
+    if (int err = setsockopt(m_dataSocket, SOL_SOCKET, SO_RCVTIMEO, (char *)&tv, sizeof(tv))) {
         std::cerr << "ERROR: setsockopt unsuccessful " << err << std::endl;
-        close(d_DataSocket);
+        close(m_dataSocket);
         return;
     }
 
-    simu->run_thread = true;
+    simu->m_runThread = true;
 }
 
 void OptiTrack_thread::threadReceiveFunction() {
-    int status = recvfrom(d_DataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0, NULL, NULL);
+    int status = recvfrom(m_dataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0, NULL, NULL);
 
-    //    int status = recv(d_DataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0);
+    //    int status = recv(m_dataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0);
     if (status == SOCKET_ERROR) {
-        std::cerr << "ERROR: recvfrom unsuccessful OptiTrack_thread  !" << std::endl;
-        close(d_DataSocket);
+        std::cerr << "ERROR(OptiTrack_thread): recvfrom unsuccessful !" << std::endl;
+        close(m_dataSocket);
+        simu->m_runThread = false;
         return;
     }   
 
-
     // wait that the copy is finiseh by the thread
-    simu->ready_thread = 1;
+    simu->acquire();
     unpack(m_threadData);
-
-    simu->ready_thread = 0;
+    simu->release();
 }
 
 void OptiTrack_thread::unpack(char *ptr) {
@@ -170,10 +184,6 @@ void OptiTrack_thread::unpack(char *ptr) {
         printf("Unrecognized Packet Type.\n");
         return;
     }
-    else{
-//        std::cout << "Good Message ID" << std::endl;
-    }
-
 
     // frame number
     int frameNumber = 0;
@@ -236,7 +246,6 @@ void OptiTrack_thread::unpack(char *ptr) {
     // rigid bodies
     int nRigidBodies = 0;
     memcpy(&nRigidBodies, ptr, 4);
-//    std::cout << "nRigidBodies:"  << nRigidBodies << std::endl;
     ptr += 4;
     if ((nRigidBodies < 999) || (nRigidBodies >= 0)) {
         for (int j = 0; j < nRigidBodies; j++) {
@@ -267,7 +276,6 @@ void OptiTrack_thread::unpack(char *ptr) {
             ptr += 4;
 
             simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
-//            std::cout << "m_trackedRigidMarkers :" << simu->m_trackedRigidMarkers[0] << std::endl;
         }
     }
 }
