@@ -10,6 +10,8 @@
 #include <Eigen/Dense>
 #include <Eigen/Geometry>
 #include <ros2_optitrack/ConnectToOptiTrack.h>
+#include <ros2/flow/data/VisualParams.h>
+
 
 namespace ros2::optitrack {
 
@@ -31,7 +33,7 @@ public:
     OptitrackViewer(ConnectToOptiTrack *opti) : flow::gl::VisualModel<ConnectToOptiTrack>(opti)
     {}
 
-    void draw(ConnectToOptiTrack *opti, const flow::gl::VisualParams *vparams);
+    void draw(ConnectToOptiTrack *opti) ;
 
     virtual void computeBBox(ConnectToOptiTrack *, flow::gl::BoundingBox *) override {
 
