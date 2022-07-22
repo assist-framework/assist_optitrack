@@ -19,10 +19,10 @@ file(GLOB_RECURSE SOURCE_FILES
 )
 
 find_package(ros2_optitrack REQUIRED)
-find_package(ros2_sofa REQUIRED)
+#find_package(ros2_sofa REQUIRED)
 find_package(ros2_flow_gl REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-target_link_libraries(${PROJECT_NAME} ros2_flow_gl ros2_sofa ros2_optitrack)
+target_link_libraries(${PROJECT_NAME} ros2_flow_gl ros2_optitrack)
 
 create_package()
