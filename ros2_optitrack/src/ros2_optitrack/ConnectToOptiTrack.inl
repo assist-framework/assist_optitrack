@@ -10,22 +10,21 @@ int ServerVersion[4] = {2, 9, 0, 0};
 namespace ros2::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
-    : d_scheduler(initData(&d_scheduler, "scheduler", "Scheduler"))
-    , d_addr(initData(&d_addr, std::string("239.255.42.99"), "Multicast address", "Multicast address"))
-    , d_port(initData(&d_port, 1511, "data port", "data port"))
-    , d_trackedMarkers(initData(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
-    , d_markersComposingRigid(initData(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
-    , d_trackedRigidMarkers(initData(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
-    , d_scale(initData(&d_scale, 1.0, "scale", "scale markers"))
-    ,d_drawRigid        (initData(&d_drawRigid,false,     "drawRigid","d_drawRigid"))
-    ,d_drawMarkers      (initData(&d_drawMarkers,false,   "drawMarkers","d_drawMarkers"))
-    ,d_drawScaleMarkers (initData(&d_drawScaleMarkers,1.0,"drawScaleMarkers","d_drawScaleMarkers"))
-    ,d_drawColor        (initData(&d_drawColor,Vector3(0,1,1),  "drawColor","d_drawColor"))
+    : d_scheduler(initLink(&d_scheduler, "scheduler", "Scheduler"))
+    , d_addr(initParams(&d_addr, std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
+    , d_port(initParams(&d_port, 1511, "dataPort", "DataPort"))
+    , d_trackedMarkers(initLink(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
+    , d_markersComposingRigid(initLink(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
+    , d_trackedRigidMarkers(initLink(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
+    , d_scale(initParams(&d_scale, 1.0, "scale", "scale markers"))
 {
-    c_scheduler.addInput(&d_scheduler);
-    c_scheduler.addCallback(std::bind(&ConnectToOptiTrack::getData,this));
     m_thread     = NULL;
     m_runThread = false;
+
+    d_scheduler.addOption(flow::LinkOption::REQUIRED);
+    d_trackedMarkers.addOption(flow::LinkOption::AT_LEAST_ONE);
+    d_markersComposingRigid.addOption(flow::LinkOption::AT_LEAST_ONE);
+    d_trackedRigidMarkers.addOption(flow::LinkOption::AT_LEAST_ONE);
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
@@ -56,9 +55,9 @@ void ConnectToOptiTrack::getData() {
     while(acquired())
         ;  // sleep
 
-    d_trackedMarkers.setValue(m_trackedMarkers);
-    if (!m_trackedRigidMarkers.empty()) d_trackedRigidMarkers.setValue(m_trackedRigidMarkers);
-    if (!m_otherMarkers.empty()) d_markersComposingRigid.setValue(m_otherMarkers);
+    d_trackedMarkers->setValue(m_trackedMarkers);
+    if (!m_trackedRigidMarkers.empty()) d_trackedRigidMarkers->setValue(m_trackedRigidMarkers);
+    if (!m_otherMarkers.empty()) d_markersComposingRigid->setValue(m_otherMarkers);
 }
 
 void ConnectToOptiTrack::acquire()
@@ -201,7 +200,7 @@ void OptiTrack_thread::unpack(char *ptr) {
         strcpy(szName, ptr);
         int nDataBytes = (int)strlen(szName) + 1;
         ptr += nDataBytes;
-        simu->m_otherMarkers.push_back(flow::vector<Vector3>());
+        simu->m_otherMarkers.push_back(std::vector<Vector3>());
         // marker data
         int nMarkers = 0;
         memcpy(&nMarkers, ptr, 4);

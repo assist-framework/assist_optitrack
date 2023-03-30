@@ -1,0 +1,40 @@
+<?xml version="1.0" ?>
+<Node>
+    <RequiredPlugin plugin="ros2_flow" />
+    <RequiredPlugin plugin="ros2_gl" />
+    <RequiredPlugin plugin="ros2_glfw" />
+    <RequiredPlugin plugin="ros2_imgui" />
+    <RequiredPlugin plugin="ros2_node-editor" />
+    <RequiredPlugin plugin="ros2_optitrack" />
+    <RequiredPlugin plugin="ros2plugin_data" />
+    <RequiredPlugin plugin="ros2plugin_task" />
+    <DataNode name="DataNode94378329102096" saveValue="1" loadValue="1" template="std::vector&lt;std::vector&lt;ros2::flow::Vec&lt;3, double&gt;, std::allocator&lt;ros2::flow::Vec&lt;3, double&gt; &gt; &gt;, std::allocator&lt;std::vector&lt;ros2::flow::Vec&lt;3, double&gt;, std::allocator&lt;ros2::flow::Vec&lt;3, double&gt; &gt; &gt; &gt; &gt; " value="" />
+    <DataNode name="DataNode94705215531248" saveValue="0" loadValue="0" template="std::vector&lt;ros2::flow::Rigid&lt;3, double&gt;, std::allocator&lt;ros2::flow::Rigid&lt;3, double&gt; &gt; &gt; " />
+    <DataNode name="DataNode94705215613728" saveValue="0" loadValue="0" template="std::vector&lt;ros2::flow::Vec&lt;3, double&gt;, std::allocator&lt;ros2::flow::Vec&lt;3, double&gt; &gt; &gt; " />
+    <DataNode name="DataNode94705220022048" saveValue="0" loadValue="0" template="ros2::flow::DataRTScheduler" />
+    <ConnectToOptiTrack name="ConnectToOptiTrack94705215155552" printLog="1" multicastAddress="239.255.42.99" dataPort="1511" scale="1">
+        <OutputLink name="trackedMarkers" linked="DataNode94705215613728" />
+        <OutputLink name="markersComposingRigid" linked="DataNode94378329102096" />
+        <OutputLink name="trackedRigidMarkers" linked="DataNode94705215531248" />
+        <InOutLink name="scheduler" linked="DataNode94705220022048" />
+    </ConnectToOptiTrack>
+    <RTScheduler ellapsed="25" name="RTScheduler94705215498672" printLog="1">
+        <OutputLink name="scheduler" linked="DataNode94705220022048" />
+    </RTScheduler>
+    <Ros2Publisher name="Ros2Publisher94705219997440" printLog="1" type="sensor_msgs/msg/PointCloud" topic="topic94705219997440" depth="1" bestEffort="1" triggerOnDataChange="0">
+        <InputLink name="data" linked="DataNode94705215613728" />
+        <InputLink name="scheduler" linked="ConnectToOptiTrack94705215155552.scheduler" />
+    </Ros2Publisher>
+    <Ros2Publisher name="Ros2Publisher94705220216864" printLog="1" type="geometry_msgs/msg/PoseArray" topic="topic94705220216864" depth="1" bestEffort="1" triggerOnDataChange="0">
+        <InputLink name="data" linked="DataNode94705215531248" />
+        <InputLink name="scheduler" linked="ConnectToOptiTrack94705215155552.scheduler" />
+    </Ros2Publisher>
+    <Ros2Publisher name="Ros2Publisher94378334398272" printLog="1" type="geometry_msgs/msg/Pose" topic="topic94378334398272" depth="1" bestEffort="1" triggerOnDataChange="0">
+        <InputLink name="scheduler" linked="ConnectToOptiTrack94705215155552.scheduler" />
+        <InputLink name="data" linked="~" />
+    </Ros2Publisher>
+    <Ros2Publisher name="Ros2Publisher94485601090864" printLog="1" type="sensor_msgs/msg/LabelisedPointCloud" topic="topic94485601090864" depth="1" bestEffort="1" triggerOnDataChange="0">
+        <InputLink name="scheduler" linked="ConnectToOptiTrack94705215155552.scheduler" />
+        <InputLink name="data" linked="DataNode94378329102096" />
+    </Ros2Publisher>
+</Node>

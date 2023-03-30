@@ -5,8 +5,9 @@
 #include <string>
 #include <netdb.h>
 
-#include <ros2/flow/BaseObject.h>
-#include <ros2/flow/data/DataCallback.h>
+#include <ros2/flow/model/TaskNode.h>
+#include <ros2/flow/model/Base.h>
+#include <ros2/flow/components/RTScheduler.h>
 #include <ros2/flow/type/Mat.h>
 #include <vector>
 #include <ros2/flow/type/RigidTypes.h>
@@ -30,29 +31,22 @@ typedef int SOCKET;
 namespace ros2::optitrack {
 
 //using namespace ros2;
-using flow::Data;
 
-class ConnectToOptiTrack : public flow::BaseObject
+class ConnectToOptiTrack : public flow::TaskNode
 {
 public:
     typedef flow::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
-    DataCallback c_scheduler;
-    Data<unsigned> d_scheduler;
+    flow::DataLinkInOut<flow::DataRTScheduler> d_scheduler;
 
-    Data<std::string> d_addr;
-    Data<int> d_port;
-    Data<double> d_scale;
+    flow::Params<std::string> d_addr;
+    flow::Params<int> d_port;
+    flow::Params<double> d_scale;
 
-    Data<flow::vector<Vector3>>               d_trackedMarkers;
-    Data<flow::vector<flow::vector<Vector3>>> d_markersComposingRigid;
-    Data<flow::vector<Rigid>>                 d_trackedRigidMarkers;
-
-    Data<bool>    d_drawRigid;
-    Data<bool>    d_drawMarkers;
-    Data<double>  d_drawScaleMarkers;
-    Data<Vector3> d_drawColor;
+    flow::DataLinkOut<std::vector<Vector3>>               d_trackedMarkers;
+    flow::DataLinkOut<std::vector<std::vector<Vector3>>> d_markersComposingRigid;
+    flow::DataLinkOut<std::vector<Rigid>>                 d_trackedRigidMarkers;
 
     ConnectToOptiTrack();
     virtual ~ConnectToOptiTrack();
@@ -65,10 +59,15 @@ public:
     bool acquired();
     bool tryAcquire();
 
+    virtual void execute() override
+    {
+        getData();
+    }
+
 public:
-    flow::vector<Vector3> m_trackedMarkers;
-    flow::vector<flow::vector<Vector3> > m_otherMarkers;
-    flow::vector<Rigid>  m_trackedRigidMarkers;
+    std::vector<Vector3> m_trackedMarkers;
+    std::vector<std::vector<Vector3> > m_otherMarkers;
+    std::vector<Rigid>  m_trackedRigidMarkers;
 
     std::atomic<int> m_readyThread;
     boost::thread * m_thread;
