@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.5)
-project(ros2_optitrack)
+project(assist_optitrack)
 
 set(CMAKE_CXX_STANDARD 17)
 add_compile_options(-Wall -Wextra -Wpedantic)
@@ -19,13 +19,21 @@ file(GLOB_RECURSE SOURCE_FILES
 )
 
 
+file(GLOB_RECURSE SCENES_FILES
+    "scenes/*.flow"
+    "scenes/*.flow.view"
+    "scenes/*.py"
+
+)
+
+
 #find_package(ament_cmake REQUIRED)
 #find_package(ament_cmake_auto REQUIRED)
-find_package(ros2_flow REQUIRED)
+find_package(assist_core REQUIRED)
 
 
-add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES})
-target_link_libraries(${PROJECT_NAME} ${Boost_LIBRARIES} ros2_flow)
+add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${SCENES_FILES})
+target_link_libraries(${PROJECT_NAME} ${Boost_LIBRARIES} assist_core)
 
 
 create_package()

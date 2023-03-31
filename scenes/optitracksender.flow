@@ -8,10 +8,10 @@
     <RequiredPlugin plugin="ros2_optitrack" />
     <RequiredPlugin plugin="ros2plugin_data" />
     <RequiredPlugin plugin="ros2plugin_task" />
-    <DataNode name="DataNode94378329102096" saveValue="1" loadValue="1" template="std::vector&lt;std::vector&lt;ros2::flow::Vec&lt;3, double&gt;, std::allocator&lt;ros2::flow::Vec&lt;3, double&gt; &gt; &gt;, std::allocator&lt;std::vector&lt;ros2::flow::Vec&lt;3, double&gt;, std::allocator&lt;ros2::flow::Vec&lt;3, double&gt; &gt; &gt; &gt; &gt; " value="" />
-    <DataNode name="DataNode94705215531248" saveValue="0" loadValue="0" template="std::vector&lt;ros2::flow::Rigid&lt;3, double&gt;, std::allocator&lt;ros2::flow::Rigid&lt;3, double&gt; &gt; &gt; " />
-    <DataNode name="DataNode94705215613728" saveValue="0" loadValue="0" template="std::vector&lt;ros2::flow::Vec&lt;3, double&gt;, std::allocator&lt;ros2::flow::Vec&lt;3, double&gt; &gt; &gt; " />
-    <DataNode name="DataNode94705220022048" saveValue="0" loadValue="0" template="ros2::flow::DataRTScheduler" />
+    <DataNode name="DataNode94378329102096" saveValue="1" loadValue="1" template="std::vector&lt;std::vector&lt;assist::flow::Vec&lt;3, double&gt;, std::allocator&lt;assist::flow::Vec&lt;3, double&gt; &gt; &gt;, std::allocator&lt;std::vector&lt;assist::flow::Vec&lt;3, double&gt;, std::allocator&lt;assist::flow::Vec&lt;3, double&gt; &gt; &gt; &gt; &gt; " value="" />
+    <DataNode name="DataNode94705215531248" saveValue="0" loadValue="0" template="std::vector&lt;assist::flow::Rigid&lt;3, double&gt;, std::allocator&lt;assist::flow::Rigid&lt;3, double&gt; &gt; &gt; " />
+    <DataNode name="DataNode94705215613728" saveValue="0" loadValue="0" template="std::vector&lt;assist::flow::Vec&lt;3, double&gt;, std::allocator&lt;assist::flow::Vec&lt;3, double&gt; &gt; &gt; " />
+    <DataNode name="DataNode94705220022048" saveValue="0" loadValue="0" template="assist::flow::DataRTScheduler" />
     <ConnectToOptiTrack name="ConnectToOptiTrack94705215155552" printLog="1" multicastAddress="239.255.42.99" dataPort="1511" scale="1">
         <OutputLink name="trackedMarkers" linked="DataNode94705215613728" />
         <OutputLink name="markersComposingRigid" linked="DataNode94378329102096" />

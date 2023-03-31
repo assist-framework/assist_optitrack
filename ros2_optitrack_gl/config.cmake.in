@@ -1,6 +1,0 @@
-# CMake package configuration file for the plugin
-
-@PACKAGE_GUARD@
-@PACKAGE_INIT@
-
-find_package(ros2_optitrack REQUIRED)

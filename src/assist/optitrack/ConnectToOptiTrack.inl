@@ -2,12 +2,12 @@
 
 #include <arpa/inet.h>
 #include <sys/socket.h>
-#include <ros2_optitrack/ConnectToOptiTrack.h>
+#include <assist/optitrack/ConnectToOptiTrack.h>
 
 int NatNetVersion[4] = {2, 9, 0, 0};
 int ServerVersion[4] = {2, 9, 0, 0};
 
-namespace ros2::optitrack {
+namespace assist::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
     : d_scheduler(initLink(&d_scheduler, "scheduler", "Scheduler"))
@@ -21,10 +21,10 @@ ConnectToOptiTrack::ConnectToOptiTrack()
     m_thread     = NULL;
     m_runThread = false;
 
-    d_scheduler.addOption(flow::LinkOption::REQUIRED);
-    d_trackedMarkers.addOption(flow::LinkOption::AT_LEAST_ONE);
-    d_markersComposingRigid.addOption(flow::LinkOption::AT_LEAST_ONE);
-    d_trackedRigidMarkers.addOption(flow::LinkOption::AT_LEAST_ONE);
+    d_scheduler.addOption(core::LinkOption::REQUIRED);
+    d_trackedMarkers.addOption(core::LinkOption::AT_LEAST_ONE);
+    d_markersComposingRigid.addOption(core::LinkOption::AT_LEAST_ONE);
+    d_trackedRigidMarkers.addOption(core::LinkOption::AT_LEAST_ONE);
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
@@ -279,4 +279,4 @@ void OptiTrack_thread::unpack(char *ptr) {
     }
 }
 
-}  // end namespace ros2::optitrack
+}  // end namespace assist::optitrack

@@ -5,16 +5,16 @@
 #include <string>
 #include <netdb.h>
 
-#include <ros2/flow/model/TaskNode.h>
-#include <ros2/flow/model/Base.h>
-#include <ros2/flow/components/RTScheduler.h>
-#include <ros2/flow/type/Mat.h>
+#include <assist/core/model/TaskNode.h>
+#include <assist/core/model/Base.h>
+#include <assist/core/components/RTScheduler.h>
+#include <assist/core/type/Mat.h>
 #include <vector>
-#include <ros2/flow/type/RigidTypes.h>
+#include <assist/core/type/RigidTypes.h>
 #include <atomic>
 #include <boost/thread.hpp>
 #include <boost/bind.hpp>
-//#include <ros2/flow/gl/VisualParams.h>
+//#include <assist/core/gl/VisualParams.h>
 
 
 
@@ -28,25 +28,25 @@ typedef int SOCKET;
 #define OPTITRACK_MAXBUFLEN 1000
 #define INVALID_SOCKET -1
 
-namespace ros2::optitrack {
+namespace assist::optitrack {
 
 //using namespace ros2;
 
-class ConnectToOptiTrack : public flow::TaskNode
+class ConnectToOptiTrack : public core::TaskNode
 {
 public:
-    typedef flow::Rigid<3,double> Rigid3dTypes;
+    typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
-    flow::DataLinkInOut<flow::DataRTScheduler> d_scheduler;
+    core::DataLinkInOut<core::DataRTScheduler> d_scheduler;
 
-    flow::Params<std::string> d_addr;
-    flow::Params<int> d_port;
-    flow::Params<double> d_scale;
+    core::Params<std::string> d_addr;
+    core::Params<int> d_port;
+    core::Params<double> d_scale;
 
-    flow::DataLinkOut<std::vector<Vector3>>               d_trackedMarkers;
-    flow::DataLinkOut<std::vector<std::vector<Vector3>>> d_markersComposingRigid;
-    flow::DataLinkOut<std::vector<Rigid>>                 d_trackedRigidMarkers;
+    core::DataLinkOut<std::vector<Vector3>>               d_trackedMarkers;
+    core::DataLinkOut<std::vector<std::vector<Vector3>>> d_markersComposingRigid;
+    core::DataLinkOut<std::vector<Rigid>>                 d_trackedRigidMarkers;
 
     ConnectToOptiTrack();
     virtual ~ConnectToOptiTrack();
@@ -77,7 +77,7 @@ public:
 class OptiTrack_thread{
 public:
     SOCKET m_dataSocket;
-    typedef flow::Rigid<3,double> Rigid3dTypes;
+    typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
 
@@ -110,5 +110,5 @@ public:
 };
 
 
-} //end namespace ros2::optitrack
+} //end namespace assist::optitrack
 
