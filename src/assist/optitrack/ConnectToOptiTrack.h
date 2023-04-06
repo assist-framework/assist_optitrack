@@ -59,7 +59,7 @@ public:
     bool acquired();
     bool tryAcquire();
 
-    virtual void execute() override
+    virtual void execute()
     {
         getData();
     }

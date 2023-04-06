@@ -3,6 +3,7 @@
 #include <arpa/inet.h>
 #include <sys/socket.h>
 #include <assist/optitrack/ConnectToOptiTrack.h>
+#include <assist/core/model/TaskPolicy.h>
 
 int NatNetVersion[4] = {2, 9, 0, 0};
 int ServerVersion[4] = {2, 9, 0, 0};
@@ -21,10 +22,9 @@ ConnectToOptiTrack::ConnectToOptiTrack()
     m_thread     = NULL;
     m_runThread = false;
 
-    d_scheduler.addOption(core::LinkOption::REQUIRED);
-    d_trackedMarkers.addOption(core::LinkOption::AT_LEAST_ONE);
-    d_markersComposingRigid.addOption(core::LinkOption::AT_LEAST_ONE);
-    d_trackedRigidMarkers.addOption(core::LinkOption::AT_LEAST_ONE);
+
+    installTask({ &d_scheduler}, std::bind(&ConnectToOptiTrack::execute,this));
+
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
@@ -55,9 +55,12 @@ void ConnectToOptiTrack::getData() {
     while(acquired())
         ;  // sleep
 
-    d_trackedMarkers->setValue(m_trackedMarkers);
-    if (!m_trackedRigidMarkers.empty()) d_trackedRigidMarkers->setValue(m_trackedRigidMarkers);
-    if (!m_otherMarkers.empty()) d_markersComposingRigid->setValue(m_otherMarkers);
+    if(d_trackedMarkers.isConnected())
+        d_trackedMarkers->setValue(m_trackedMarkers);
+    if (d_trackedRigidMarkers.isConnected())
+        d_trackedRigidMarkers->setValue(m_trackedRigidMarkers);
+    if (d_markersComposingRigid.isConnected())
+        d_markersComposingRigid->setValue(m_otherMarkers);
 }
 
 void ConnectToOptiTrack::acquire()
