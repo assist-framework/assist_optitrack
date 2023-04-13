@@ -42,11 +42,11 @@ public:
 
     core::Params<std::string> d_addr;
     core::Params<int> d_port;
-    core::Params<double> d_scale;
 
     core::DataLinkOut<std::vector<Vector3>>               d_trackedMarkers;
     core::DataLinkOut<std::vector<std::vector<Vector3>>> d_markersComposingRigid;
     core::DataLinkOut<std::vector<Rigid>>                 d_trackedRigidMarkers;
+    core::Params<double> d_scale;
 
     ConnectToOptiTrack();
     virtual ~ConnectToOptiTrack();

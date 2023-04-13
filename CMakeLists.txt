@@ -27,10 +27,7 @@ file(GLOB_RECURSE SCENES_FILES
 )
 
 
-#find_package(ament_cmake REQUIRED)
-#find_package(ament_cmake_auto REQUIRED)
 find_package(assist_core REQUIRED)
-
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${SCENES_FILES})
 target_link_libraries(${PROJECT_NAME} ${Boost_LIBRARIES} assist_core)
