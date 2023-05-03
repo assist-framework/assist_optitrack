@@ -4,7 +4,7 @@
 namespace assist::optitrack {
 
 int ConnectToOptiTrackClass = core::RegisterObject("ConnectToOptiTrack")
-.add<ConnectToOptiTrack>();
+.add_task<ConnectToOptiTrack>();
 }
 
 
