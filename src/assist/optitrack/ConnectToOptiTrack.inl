@@ -56,11 +56,11 @@ void ConnectToOptiTrack::getData() {
         ;  // sleep
 
     if(d_trackedMarkers.isConnected())
-        d_trackedMarkers->setValue(m_trackedMarkers);
+        d_trackedMarkers.setValue(m_trackedMarkers);
     if (d_trackedRigidMarkers.isConnected())
-        d_trackedRigidMarkers->setValue(m_trackedRigidMarkers);
+        d_trackedRigidMarkers.setValue(m_trackedRigidMarkers);
     if (d_markersComposingRigid.isConnected())
-        d_markersComposingRigid->setValue(m_otherMarkers);
+        d_markersComposingRigid.setValue(m_otherMarkers);
 }
 
 void ConnectToOptiTrack::acquire()
