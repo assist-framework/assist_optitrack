@@ -278,6 +278,13 @@ void OptiTrack_thread::unpack(char *ptr) {
             ptr += 4;
 
             simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
+
+//            for (int i=0; i<simu->m_trackedRigidMarkers.size();i++){
+//                std::cout << simu->m_trackedRigidMarkers[i] << std::endl;
+//                double x = simu->m_trackedRigidMarkers[i][0];
+//                std::cout << "x: " << x << std::endl;
+//            }
+//            std::cout << "End" << std::endl;
         }
     }
 }
