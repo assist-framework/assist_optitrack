@@ -5,6 +5,8 @@
 #include <assist/optitrack/ConnectToOptiTrack.h>
 #include <assist/core/model/TaskPolicy.h>
 
+#include <errno.h>
+
 int NatNetVersion[4] = {2, 9, 0, 0};
 int ServerVersion[4] = {2, 9, 0, 0};
 
@@ -154,6 +156,7 @@ void OptiTrack_thread::threadReceiveFunction() {
 
     //    int status = recv(m_dataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0);
     if (status == SOCKET_ERROR) {
+        std::cout << "error: " << strerror(errno) << std::endl;
         std::cerr << "ERROR(OptiTrack_thread): recvfrom unsuccessful !" << std::endl;
         close(m_dataSocket);
         simu->m_runThread = false;
