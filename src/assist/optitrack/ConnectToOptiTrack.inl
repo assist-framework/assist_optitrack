@@ -290,7 +290,6 @@ void OptiTrack_thread::unpack(char *ptr) {
 //                double x = simu->m_trackedRigidMarkers[i][0];
 //                std::cout << "x: " << x << std::endl;
 //            }
-//            std::cout << "End" << std::endl;
         }
     }
 }
