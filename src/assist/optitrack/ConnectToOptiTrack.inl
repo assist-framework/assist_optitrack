@@ -25,11 +25,10 @@ ConnectToOptiTrack::ConnectToOptiTrack()
     m_runThread = false;
 
 
-    installTask(std::bind(&ConnectToOptiTrack::execute,this))
-            .addRequirements<core::TaskRequirement_Connected>({&d_scheduler})
-            .addInputs<core::TaskInput_OnEvent<core::TaskEvent_Modification> >({&d_scheduler})
-            .addInputs<core::TaskInput_OnTaskValidation >();
-
+    installTask("execute", std::bind(&ConnectToOptiTrack::execute,this,std::placeholders::_1))
+    .addRequirements<core::TaskRequirement_Connected>({&d_scheduler})
+    .addInputs<core::TaskInput_OnEvent<core::TaskEvent_Modification> >({&d_scheduler})
+    .addInputs<core::TaskInput_OnTaskValidation >();
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
@@ -40,11 +39,6 @@ ConnectToOptiTrack::~ConnectToOptiTrack() {
         m_thread->interrupt();
         delete m_thread;
     }
-}
-
-void ConnectToOptiTrack::init()
-{
-    getData();
 }
 
 void ConnectToOptiTrack::getData() {

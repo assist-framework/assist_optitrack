@@ -51,7 +51,6 @@ public:
     ConnectToOptiTrack();
     virtual ~ConnectToOptiTrack();
 
-    void init();
     void getData();
 
     void acquire();
@@ -59,8 +58,7 @@ public:
     bool acquired();
     bool tryAcquire();
 
-    virtual void execute()
-    {
+    virtual void execute(core::TaskEvent *) {
         getData();
     }
 
