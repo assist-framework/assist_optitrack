@@ -26,9 +26,10 @@ ConnectToOptiTrack::ConnectToOptiTrack()
 
 
     installTask("execute", std::bind(&ConnectToOptiTrack::execute,this,std::placeholders::_1))
-    .addRequirements<core::TaskRequirement_Connected>({&d_scheduler})
-    .addInputs<core::TaskInput_OnEvent<core::TaskEvent_Modification> >({&d_scheduler})
-    .addInputs<core::TaskInput_OnTaskValidation >();
+    .addRequirements(core::TaskRequirement_Connected::create({&d_scheduler}))
+    .addInputs(core::TaskInput_OnModification::create({&d_scheduler}))
+    .addInputs(core::TaskInput_OnTaskValidation::create())
+    ;
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
