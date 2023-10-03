@@ -4,6 +4,7 @@
 #include <sys/socket.h>
 #include <string>
 #include <netdb.h>
+#include <unistd.h>
 
 #include <assist/core/model/TaskNode.h>
 #include <assist/core/model/Base.h>
@@ -12,11 +13,7 @@
 #include <vector>
 #include <assist/core/type/RigidTypes.h>
 #include <atomic>
-#include <boost/thread.hpp>
-#include <boost/bind.hpp>
-//#include <assist/core/gl/VisualParams.h>
-
-
+#include <thread>
 
 //File writing
 #include <iostream>
@@ -68,7 +65,7 @@ public:
     std::vector<Rigid>  m_trackedRigidMarkers;
 
     std::atomic<int> m_readyThread;
-    boost::thread * m_thread;
+    std::thread * m_thread;
     bool m_runThread;
 };
 

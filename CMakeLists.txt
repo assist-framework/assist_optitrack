@@ -4,9 +4,6 @@ project(assist_optitrack)
 set(CMAKE_CXX_STANDARD 17)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
-
-find_package(Boost COMPONENTS thread REQUIRED)
-include_directories(${Boost_INCLUDE_DIR})
 include_directories(src/)
 
 file(GLOB_RECURSE HEADER_FILES
@@ -26,11 +23,14 @@ file(GLOB_RECURSE SCENES_FILES
 
 )
 
-
 find_package(assist_core REQUIRED)
+find_package(Threads REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${SCENES_FILES})
-target_link_libraries(${PROJECT_NAME} ${Boost_LIBRARIES} assist_core)
+target_link_libraries(${PROJECT_NAME}
+    assist_core
+    Threads::Threads
+)
 
 
 create_package()

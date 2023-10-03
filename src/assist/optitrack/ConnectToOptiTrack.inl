@@ -4,7 +4,8 @@
 #include <sys/socket.h>
 #include <assist/optitrack/ConnectToOptiTrack.h>
 #include <assist/core/model/TaskPolicy.h>
-
+#include <stdio.h>
+#include <string.h>
 #include <errno.h>
 
 int NatNetVersion[4] = {2, 9, 0, 0};
@@ -13,15 +14,15 @@ int ServerVersion[4] = {2, 9, 0, 0};
 namespace assist::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
-    : d_scheduler(initLink(&d_scheduler, "scheduler", "Scheduler"))
-    , d_addr(initParams(&d_addr, std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
-    , d_port(initParams(&d_port, 1511, "dataPort", "DataPort"))
-    , d_trackedMarkers(initLink(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
-    , d_markersComposingRigid(initLink(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
-    , d_trackedRigidMarkers(initLink(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
-    , d_scale(initParams(&d_scale, 1.0, "scale", "scale markers"))
+: d_scheduler(initLink(&d_scheduler, "scheduler", "Scheduler"))
+, d_addr(initParams(&d_addr, std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
+, d_port(initParams(&d_port, 1511, "dataPort", "DataPort"))
+, d_trackedMarkers(initLink(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
+, d_markersComposingRigid(initLink(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
+, d_trackedRigidMarkers(initLink(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
+, d_scale(initParams(&d_scale, 1.0, "scale", "scale markers"))
 {
-    m_thread     = NULL;
+    m_thread = NULL;
     m_runThread = false;
 
 
@@ -37,7 +38,7 @@ ConnectToOptiTrack::~ConnectToOptiTrack() {
     if (m_thread) {
         std::cout << "Waiting to destroy them_thread";
         m_runThread = false;
-        m_thread->interrupt();
+        m_thread->join();
         delete m_thread;
     }
 }
@@ -49,7 +50,7 @@ void ConnectToOptiTrack::getData() {
     {
         if (m_thread != NULL) delete m_thread;
         acquire();  // sleep
-        m_thread       = new boost::thread(OptiTrack_thread(this, d_addr.getValue(), d_port.getValue()));
+        m_thread = new std::thread(OptiTrack_thread(this, d_addr.getValue(), d_port.getValue()));
     }
 
     while(acquired())
