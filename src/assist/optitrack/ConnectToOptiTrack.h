@@ -35,7 +35,7 @@ public:
     typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
-    core::DataLinkInOut<core::DataRTScheduler> d_scheduler;
+    core::SignalOut<core::TaskEvent_Modification> d_scheduler;
 
     core::Params<std::string> d_addr;
     core::Params<int> d_port;

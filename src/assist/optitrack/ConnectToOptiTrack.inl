@@ -14,7 +14,7 @@ int ServerVersion[4] = {2, 9, 0, 0};
 namespace assist::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
-: d_scheduler(initLink(&d_scheduler, "scheduler", "Scheduler"))
+: d_scheduler(initSignal(&d_scheduler, "scheduler", "Scheduler"))
 , d_addr(initParams(&d_addr, std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
 , d_port(initParams(&d_port, 1511, "dataPort", "DataPort"))
 , d_trackedMarkers(initLink(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
@@ -25,9 +25,7 @@ ConnectToOptiTrack::ConnectToOptiTrack()
     m_thread = NULL;
     m_runThread = false;
 
-
     installTask("execute", std::bind(&ConnectToOptiTrack::execute,this,std::placeholders::_1))
-    .addRequirements(core::TaskRequirement_Connected::create({&d_scheduler}))
     .addInputs(core::TaskInput_OnModification::create({&d_scheduler}))
     .addInputs(core::TaskInput_OnTaskValidation::create())
     ;
