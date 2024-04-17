@@ -35,7 +35,7 @@ public:
     typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
-    SignalIn d_signal;
+    SignalIn<core::RTEvent> d_signal;
 
     core::Params<std::string> d_addr;
     core::Params<int> d_port;
