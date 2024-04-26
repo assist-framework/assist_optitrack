@@ -249,9 +249,10 @@ void OptiTrack_thread::unpack(char *ptr) {
     int nRigidBodies = 0;
     memcpy(&nRigidBodies, ptr, 4);
     ptr += 4;
-    if ((nRigidBodies < 999) || (nRigidBodies >= 0)) {
+    if ((nRigidBodies < 999) && (nRigidBodies >= 0)) {
         for (int j = 0; j < nRigidBodies; j++) {
             // rigid body pos/ori
+
             int ID = 0;
             memcpy(&ID, ptr, 4);
             ptr += 4;
@@ -277,14 +278,26 @@ void OptiTrack_thread::unpack(char *ptr) {
             memcpy(&qw, ptr, 4);
             ptr += 4;
 
-            simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
+            int nMarkers = 0;
+            memcpy(&nMarkers, ptr, 4);
+            ptr += 4;
 
+            //I'm not sure why i need to do the skips you see in the lines under. But if i don't it doesn't work
+            //Feel free to remove them if you have a better comprehension about what's sent by optitrack
+            //(or using a different motive version which doesn't send the same data)
+            //It was apparently not needed in previous versions so it could break later
+            ptr += (nMarkers*4*4);   //skipping markers positions and what looks like marker ids
+            ptr += ((nMarkers+1)*4); //skipping mean errors?
+            ptr += 2;                //skipping params flag ?
+
+            simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
+        }
 //            for (int i=0; i<simu->m_trackedRigidMarkers.size();i++){
+
 //                std::cout << simu->m_trackedRigidMarkers[i] << std::endl;
 //                double x = simu->m_trackedRigidMarkers[i][0];
 //                std::cout << "x: " << x << std::endl;
 //            }
-        }
     }
 }
 
