@@ -46,7 +46,12 @@ void ConnectToOptiTrack::getData() {
 
     if (!m_runThread)
     {
-        if (m_thread != NULL) delete m_thread;
+        if (m_thread != NULL)
+        {
+                m_thread->join();
+                delete m_thread;
+        }
+
         acquire();  // sleep
         m_thread = new std::thread(OptiTrack_thread(this, d_addr.getValue(), d_port.getValue()));
     }
