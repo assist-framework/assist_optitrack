@@ -33,5 +33,5 @@ target_link_libraries(${PROJECT_NAME}
 )
 
 
-create_package()
+assist_create_plugin(${PROJECT_NAME})
 
