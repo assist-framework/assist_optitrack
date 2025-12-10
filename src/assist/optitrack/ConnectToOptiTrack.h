@@ -29,13 +29,12 @@ namespace assist::optitrack {
 
 //using namespace ros2;
 
-class ConnectToOptiTrack : public core::TaskNode
+class ConnectToOptiTrack : public core::SimpleTaskNode
+                         , public core::TaskPolicy<core::TaskInput_OnAnySignal>
 {
 public:
     typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
-
-    SignalIn<core::RTEvent> d_signal;
 
     core::Params<std::string> d_addr;
     core::Params<int> d_port;
@@ -46,6 +45,7 @@ public:
     core::Params<double> d_scale;
 
     ConnectToOptiTrack();
+
     virtual ~ConnectToOptiTrack();
 
     void getData();
@@ -55,7 +55,7 @@ public:
     bool acquired();
     bool tryAcquire();
 
-    virtual void execute(core::TaskEvent *) {
+    void on_any_signal() override {
         getData();
     }
 

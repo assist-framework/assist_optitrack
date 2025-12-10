@@ -3,8 +3,8 @@
 
 namespace assist::optitrack {
 
-int ConnectToOptiTrackClass = core::RegisterObject("ConnectToOptiTrack")
-.add_task<ConnectToOptiTrack>();
+int ConnectToOptiTrackClass = core::RegisterObject()
+.add_task<ConnectToOptiTrack>("ConnectToOptiTrack");
 }
 
 
