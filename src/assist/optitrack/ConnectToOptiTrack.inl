@@ -14,7 +14,7 @@ int ServerVersion[4] = {2, 9, 0, 0};
 namespace assist::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
-: core::TaskInput_OnAnySignal("signal")
+: core::TaskInput_OnAnySignal("signal", "signal executing the task")
 , d_addr(initParams(&d_addr, std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
 , d_port(initParams(&d_port, 1511, "dataPort", "DataPort"))
 , d_trackedMarkers(initLink(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
@@ -24,11 +24,6 @@ ConnectToOptiTrack::ConnectToOptiTrack()
 {
     m_thread = NULL;
     m_runThread = false;
-
-    // installTask("execute", std::bind(&ConnectToOptiTrack::execute,this,std::placeholders::_1))
-    // .addInputs(core::TaskInput_OnSignal::create({&d_signal}))
-    // .addInputs(core::TaskInput_OnTaskValidation::create())
-    // ;
 }
 
 ConnectToOptiTrack::~ConnectToOptiTrack() {
