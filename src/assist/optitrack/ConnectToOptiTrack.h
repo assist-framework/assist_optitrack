@@ -30,8 +30,7 @@ namespace assist::optitrack {
 //using namespace ros2;
 
 class ConnectToOptiTrack : public core::SimpleTaskNode
-                         , public core::TaskPolicy<core::TaskInput_OnAnySignal>
-{
+                         , public core::TaskInput_OnAnySignal {
 public:
     typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
