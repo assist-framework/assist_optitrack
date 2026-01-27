@@ -15,12 +15,12 @@ namespace assist::optitrack {
 
 ConnectToOptiTrack::ConnectToOptiTrack()
 : core::TaskInput_OnAnySignal("signal", "signal executing the task")
-, d_addr(initParams(&d_addr, std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
-, d_port(initParams(&d_port, 1511, "dataPort", "DataPort"))
-, d_trackedMarkers(initLink(&d_trackedMarkers, "trackedMarkers", "Output: Tracked Markers sent via Motive"))
-, d_markersComposingRigid(initLink(&d_markersComposingRigid, "markersComposingRigid", "Output: Point which compose the rigid bodys"))
-, d_trackedRigidMarkers(initLink(&d_trackedRigidMarkers, "trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
-, d_scale(initParams(&d_scale, 1.0, "scale", "scale markers"))
+, d_addr(_init(std::string("239.255.42.99"), "multicastAddress", "MulticastAddress"))
+, d_port(_init(1511, "dataPort", "DataPort"))
+, d_trackedMarkers(_init("trackedMarkers", "Output: Tracked Markers sent via Motive"))
+, d_markersComposingRigid(_init("markersComposingRigid", "Output: Point which compose the rigid bodys"))
+, d_trackedRigidMarkers(_init("trackedRigidMarkers", "Output: Tracked Rigid body Markers sent via Motive"))
+, d_scale(_init(1.0, "scale", "scale markers"))
 {
     m_thread = NULL;
     m_runThread = false;
