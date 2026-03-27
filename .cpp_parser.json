@@ -2,11 +2,11 @@
     "dependencies": "assist_core",
     "module": "assist_optitrack",
     "sources": {
-        "/home/hadrien/travail/Assist-dev/assist/network/assist_optitrack/src/assist/initPlugin.cpp": {
+        "src/assist/initPlugin.cpp": {
             "file_timestamp": 1750403874,
             "include_path": "assist/initPlugin.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/network/assist_optitrack/src/assist/optitrack/ConnectToOptiTrack.cpp": {
+        "src/assist/optitrack/ConnectToOptiTrack.cpp": {
             "factory": {
                 "add_task": {
                     "ConnectToOptiTrack": {
@@ -19,7 +19,7 @@
             "file_timestamp": 1765440324,
             "include_path": "assist/optitrack/ConnectToOptiTrack.cpp"
         },
-        "/home/hadrien/travail/Assist-dev/assist/network/assist_optitrack/src/assist/optitrack/ConnectToOptiTrack.h": {
+        "src/assist/optitrack/ConnectToOptiTrack.h": {
             "classes": {
                 "ConnectToOptiTrack": {
                     "bases": [
@@ -67,7 +67,7 @@
             "file_timestamp": 1769415239,
             "include_path": "assist/optitrack/ConnectToOptiTrack.h"
         },
-        "/home/hadrien/travail/Assist-dev/assist/network/assist_optitrack/src/assist/optitrack/ConnectToOptiTrack.inl": {
+        "src/assist/optitrack/ConnectToOptiTrack.inl": {
             "file_timestamp": 1769519273,
             "include_path": "assist/optitrack/ConnectToOptiTrack.inl"
         }
