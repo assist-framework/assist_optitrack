@@ -3,20 +3,23 @@
     "module": "assist_optitrack",
     "sources": {
         "src/assist/initPlugin.cpp": {
-            "file_timestamp": 1750403874,
+            "file_timestamp": 1763160221,
             "include_path": "assist/initPlugin.cpp"
         },
         "src/assist/optitrack/ConnectToOptiTrack.cpp": {
-            "factory": {
-                "add_task": {
-                    "ConnectToOptiTrack": {
-                        "docs": [
-                            "ConnectToOptiTrack"
-                        ]
-                    }
+            "factories": {
+                "core::ObjectFactory": {
+                    "RegisterObject": [
+                        {
+                            "class": "ConnectToOptiTrack",
+                            "params": [
+                                "\"ConnectToOptiTrack\""
+                            ]
+                        }
+                    ]
                 }
             },
-            "file_timestamp": 1765440324,
+            "file_timestamp": 1774639456,
             "include_path": "assist/optitrack/ConnectToOptiTrack.cpp"
         },
         "src/assist/optitrack/ConnectToOptiTrack.h": {
@@ -64,11 +67,11 @@
                     "namespace": "assist::optitrack"
                 }
             },
-            "file_timestamp": 1769415239,
+            "file_timestamp": 1774364889,
             "include_path": "assist/optitrack/ConnectToOptiTrack.h"
         },
         "src/assist/optitrack/ConnectToOptiTrack.inl": {
-            "file_timestamp": 1769519273,
+            "file_timestamp": 1769587564,
             "include_path": "assist/optitrack/ConnectToOptiTrack.inl"
         }
     }
