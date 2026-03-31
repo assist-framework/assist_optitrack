@@ -3,7 +3,7 @@
     "module": "assist_optitrack",
     "sources": {
         "src/assist/initPlugin.cpp": {
-            "file_timestamp": 1763160221,
+            "file_hash": "f7b5a21b4388c17d",
             "include_path": "assist/initPlugin.cpp"
         },
         "src/assist/optitrack/ConnectToOptiTrack.cpp": {
@@ -19,7 +19,7 @@
                     ]
                 }
             },
-            "file_timestamp": 1774639456,
+            "file_hash": "2e351c4679088ba4",
             "include_path": "assist/optitrack/ConnectToOptiTrack.cpp"
         },
         "src/assist/optitrack/ConnectToOptiTrack.h": {
@@ -67,11 +67,11 @@
                     "namespace": "assist::optitrack"
                 }
             },
-            "file_timestamp": 1774364889,
+            "file_hash": "65b405e93913a7ec",
             "include_path": "assist/optitrack/ConnectToOptiTrack.h"
         },
         "src/assist/optitrack/ConnectToOptiTrack.inl": {
-            "file_timestamp": 1769587564,
+            "file_hash": "692adb67ed7f8009",
             "include_path": "assist/optitrack/ConnectToOptiTrack.inl"
         }
     }
