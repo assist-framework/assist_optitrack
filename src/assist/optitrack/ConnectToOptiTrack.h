@@ -1,23 +1,17 @@
 #pragma once
 
-#include <stdio.h>
 #include <sys/socket.h>
 #include <string>
 #include <netdb.h>
 #include <unistd.h>
 
-#include <assist/core/model/nodes/TaskNode.h>
+#include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/Base.h>
-#include <assist/core/components/RTScheduler.h>
 #include <assist/core/type/Mat.h>
 #include <vector>
 #include <assist/core/type/RigidTypes.h>
 #include <atomic>
 #include <thread>
-
-//File writing
-#include <iostream>
-#include <fstream>
 
 typedef int SOCKET;
 #define SOCKET_ERROR                -1
