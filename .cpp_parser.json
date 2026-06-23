@@ -31,15 +31,15 @@
                     ],
                     "members": {
                         "d_addr": "core::Params<std::string>",
-                        "d_markersComposingRigid": "core::DataLinkOut<std::vector<std::vector<Vector3>>>",
+                        "d_markersComposingRigid": "core::DataLinkOut<std::vector<std::vector<Vec3d>>>",
                         "d_port": "core::Params<int>",
                         "d_scale": "core::Params<double>",
-                        "d_trackedMarkers": "core::DataLinkOut<std::vector<Vector3>>",
+                        "d_trackedMarkers": "core::DataLinkOut<std::vector<Vec3d>>",
                         "d_trackedRigidMarkers": "core::DataLinkOut<std::vector<Rigid>>",
-                        "m_otherMarkers": "std::vector<std::vector<Vector3> >",
+                        "m_otherMarkers": "std::vector<std::vector<Vec3d> >",
                         "m_readyThread": "std::atomic<int>",
                         "m_runThread": "bool",
-                        "m_trackedMarkers": "std::vector<Vector3>",
+                        "m_trackedMarkers": "std::vector<Vec3d>",
                         "m_trackedRigidMarkers": "std::vector<Rigid>"
                     },
                     "methods": [
@@ -67,11 +67,11 @@
                     "namespace": "assist::optitrack"
                 }
             },
-            "file_hash": "6907918cc23ca821",
+            "file_hash": "b148c666b38e4810",
             "include_path": "assist/optitrack/ConnectToOptiTrack.h"
         },
         "src/assist/optitrack/ConnectToOptiTrack.inl": {
-            "file_hash": "692adb67ed7f8009",
+            "file_hash": "19726c469817747",
             "include_path": "assist/optitrack/ConnectToOptiTrack.inl"
         }
     }

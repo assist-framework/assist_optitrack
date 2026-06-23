@@ -32,8 +32,8 @@ public:
     core::Params<std::string> d_addr;
     core::Params<int> d_port;
 
-    core::DataLinkOut<std::vector<Vector3>>               d_trackedMarkers;
-    core::DataLinkOut<std::vector<std::vector<Vector3>>> d_markersComposingRigid;
+    core::DataLinkOut<std::vector<Vec3d>>                 d_trackedMarkers;
+    core::DataLinkOut<std::vector<std::vector<Vec3d>>>    d_markersComposingRigid;
     core::DataLinkOut<std::vector<Rigid>>                 d_trackedRigidMarkers;
     core::Params<double> d_scale;
 
@@ -53,8 +53,8 @@ public:
     }
 
 public:
-    std::vector<Vector3> m_trackedMarkers;
-    std::vector<std::vector<Vector3> > m_otherMarkers;
+    std::vector<Vec3d> m_trackedMarkers;
+    std::vector<std::vector<Vec3d> > m_otherMarkers;
     std::vector<Rigid>  m_trackedRigidMarkers;
 
     std::atomic<int> m_readyThread;

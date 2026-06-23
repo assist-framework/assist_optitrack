@@ -203,7 +203,7 @@ void OptiTrack_thread::unpack(char *ptr) {
         strcpy(szName, ptr);
         int nDataBytes = (int)strlen(szName) + 1;
         ptr += nDataBytes;
-        simu->m_otherMarkers.push_back(std::vector<Vector3>());
+        simu->m_otherMarkers.push_back(std::vector<Vec3d>());
         // marker data
         int nMarkers = 0;
         memcpy(&nMarkers, ptr, 4);
@@ -219,7 +219,7 @@ void OptiTrack_thread::unpack(char *ptr) {
                 float z = 0;
                 memcpy(&z, ptr, 4);
                 ptr += 4;
-                simu->m_otherMarkers[i].push_back(Vector3(x, y, z) * simu->d_scale.getValue());
+                simu->m_otherMarkers[i].push_back(Vec3d(x, y, z) * simu->d_scale.getValue());
             }
         }
     }
@@ -241,7 +241,7 @@ void OptiTrack_thread::unpack(char *ptr) {
             float z = 0.0f;
             memcpy(&z, ptr, 4);
             ptr += 4;
-            simu->m_trackedMarkers.push_back(Vector3(x, y, z) * simu->d_scale.getValue());
+            simu->m_trackedMarkers.push_back(Vec3d(x, y, z) * simu->d_scale.getValue());
         }
     }
 
@@ -290,7 +290,7 @@ void OptiTrack_thread::unpack(char *ptr) {
             ptr += ((nMarkers+1)*4); //skipping mean errors?
             ptr += 2;                //skipping params flag ?
 
-            simu->m_trackedRigidMarkers.push_back(Rigid(Vector3(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
+            simu->m_trackedRigidMarkers.push_back(Rigid(Vec3d(x, y, z) * simu->d_scale.getValue(), Quatd(qx, qy, qz, qw)));
         }
 //            for (int i=0; i<simu->m_trackedRigidMarkers.size();i++){
 
