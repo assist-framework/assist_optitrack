@@ -1,0 +1,44 @@
+<?xml version="1.0" ?>
+<Node>
+    <Context>
+        <MainViewDrawingContainer drawnItems="Node view" />
+        <GuiLocation viewLocation="-402.156 1117.85 1685.84 2425.85" />
+        <GLRenderingFrame camera="0 0 0 0 0 0 1 0 -nan 0 0 0 0 0 0 1 0 8.53745e-321" backgroundColor="0.2 0.2 0.2" renderingSize="Full-size" />
+        <MainViewDrawingContainer drawnItems="Node view" />
+        <GuiLocation viewLocation="-570.526 850.16 2593.11 2831.98" />
+        <MainViewDrawingContainer drawnItems="Node view" />
+        <GuiLocation viewLocation="466.832 1419.58 1510.83 2073.58" />
+        <MainViewDrawingContainer drawnItems="Node view" />
+        <GuiLocation viewLocation="-357.168 1232.24 1034.83 2104.24" />
+    </Context>
+    <DataNode name="DataNode94378329102096">
+        <DataNodeGui position="-244 1820" size="1587 40" />
+    </DataNode>
+    <DataNode name="DataNode94705215531248">
+        <DataNodeGui position="-20 1708" size="789 40" />
+    </DataNode>
+    <DataNode name="DataNode94705215613728">
+        <DataNodeGui position="-11 1628" size="761 40" />
+    </DataNode>
+    <DataNode name="DataNode94705220022048">
+        <DataNodeGui position="83 1356" size="347 40" />
+    </DataNode>
+    <ConnectToOptiTrack name="ConnectToOptiTrack94705215155552">
+        <NodeTaskGui position="-321 1514" />
+    </ConnectToOptiTrack>
+    <RTScheduler name="RTScheduler94705215498672">
+        <NodeTaskGui position="-213 1382" />
+    </RTScheduler>
+    <Ros2Publisher name="Ros2Publisher94705219997440">
+        <NodeTaskGui position="828 1494" />
+    </Ros2Publisher>
+    <Ros2Publisher name="Ros2Publisher94705220216864">
+        <NodeTaskGui position="828 1622" />
+    </Ros2Publisher>
+    <Ros2Publisher name="Ros2Publisher94378334398272">
+        <NodeTaskGui position="1340 1686" />
+    </Ros2Publisher>
+    <Ros2Publisher name="Ros2Publisher94485601090864">
+        <NodeTaskGui position="1420 1830" />
+    </Ros2Publisher>
+</Node>
