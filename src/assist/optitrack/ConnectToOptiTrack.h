@@ -39,7 +39,7 @@ public:
 
     ConnectToOptiTrack();
 
-    virtual ~ConnectToOptiTrack();
+    ~ConnectToOptiTrack() override;
 
     void getData();
 

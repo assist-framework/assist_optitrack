@@ -67,7 +67,7 @@
                     "namespace": "assist::optitrack"
                 }
             },
-            "file_hash": "b148c666b38e4810",
+            "file_hash": "29db2961177161e6",
             "include_path": "assist/optitrack/ConnectToOptiTrack.h"
         },
         "src/assist/optitrack/ConnectToOptiTrack.inl": {
