@@ -7,6 +7,9 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
+#include <cmath>
+#include <arpa/inet.h>
+#include <poll.h>
 #include <string>
 #include <utility>
 #include <vector>
@@ -216,6 +219,212 @@ private:
     int m_listener = -1;
     std::int32_t m_revision = -1;
     std::vector<Client> m_clients;
+};
+
+// Native counterpart to the legacy NetworkPlugin SceneReceiver.
+// The wire format matches OptiTrackSceneStreamer: native int32 frame length,
+// zero-terminated object names/types and binary double arrays. Network I/O
+// is activated ONLY by an explicit signal; all operations are nonblocking.
+class OptiTrackSceneReceiver final : public core::SimpleTaskNode,
+                                     public core::TaskInput_OnAnySignal {
+public:
+    using Rigid = core::Rigid<3, double>::Coord;
+    core::Params<std::string> p_host;
+    core::Params<int> p_port;
+    core::DataLinkOut<std::vector<Vec3d>> d_trackedMarkers;
+    core::DataLinkOut<std::vector<Rigid>> d_trackedRigidMarkers;
+    core::DataOut<bool> d_connected;
+
+    OptiTrackSceneReceiver()
+        : core::TaskInput_OnAnySignal("signal", "Poll historical TCP SceneReceiver protocol")
+        , p_host(_init(std::string("127.0.0.1"), "host", "IPv4 address of original scene streamer"))
+        , p_port(_init(1234, "port", "Original TCP SceneStreamer port"))
+        , d_trackedMarkers(_init("trackedMarkers", "Genuine remote marker positions"))
+        , d_trackedRigidMarkers(_init("trackedRigidMarkers", "Genuine remote rigid-body poses"))
+        , d_connected(_init(false, "connected", "Connection established")) {}
+
+    // RootContext may already have detached or destroyed graph data links
+    // before invoking node destructors. During destruction, release only the
+    // operating-system socket: publishing DataOut values here can dereference
+    // invalid graph state and crash the native scene runner.
+    ~OptiTrackSceneReceiver() override {
+        if (m_socket >= 0) ::close(m_socket);
+    }
+
+    static const char* getDescription() {
+        return "Nonblocking client for historical SOFA SceneReceiver marker and rigid-body data; triggered only by an explicit signal";
+    }
+
+    void on_any_signal() override {
+        if (m_socket < 0 && !connectNonblocking()) return;
+        if (m_connecting) {
+            pollfd pfd{};
+            pfd.fd = m_socket;
+            pfd.events = POLLOUT;
+            if (::poll(&pfd, 1, 0) <= 0) return;
+            int error = 0;
+            socklen_t n = sizeof(error);
+            if (::getsockopt(m_socket, SOL_SOCKET, SO_ERROR, &error, &n) < 0 || error != 0) {
+                disconnect();
+                return;
+            }
+            m_connecting = false;
+            d_connected.setValue(true);
+        }
+        if (m_pendingReplies == 0 && m_outgoing.empty()) {
+            queueUpdate("optitrack", "NetworkPosition");
+            queueUpdate("rigid", "NetworkRigid");
+            m_pendingReplies = 2;
+        }
+        while (!m_outgoing.empty()) {
+            const ssize_t count = ::send(m_socket, m_outgoing.data(), m_outgoing.size(), MSG_DONTWAIT | MSG_NOSIGNAL);
+            if (count < 0) {
+                if (errno == EINTR) continue;
+                if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                disconnect(); return;
+            }
+            if (count == 0) { disconnect(); return; }
+            m_outgoing.erase(0, static_cast<std::size_t>(count));
+        }
+        char buffer[8192];
+        for (;;) {
+            const ssize_t count = ::recv(m_socket, buffer, sizeof(buffer), MSG_DONTWAIT);
+            if (count == 0) { disconnect(); return; }
+            if (count < 0) {
+                if (errno == EINTR) continue;
+                if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                disconnect(); return;
+            }
+            if (m_incoming.size() + static_cast<std::size_t>(count) > kMaxBuffer) {
+                disconnect(); return;
+            }
+            m_incoming.append(buffer, static_cast<std::size_t>(count));
+        }
+        while (m_incoming.size() >= sizeof(std::int32_t)) {
+            std::int32_t size = 0;
+            std::memcpy(&size, m_incoming.data(), sizeof(size));
+            if (size <= 0 || static_cast<std::size_t>(size) > kMaxFrame) {
+                disconnect(); return;
+            }
+            const std::size_t total = sizeof(size) + static_cast<std::size_t>(size);
+            if (m_incoming.size() < total) break;
+            const std::string packet = m_incoming.substr(sizeof(size), static_cast<std::size_t>(size));
+            m_incoming.erase(0, total);
+            if (!readReply(packet)) { disconnect(); return; }
+        }
+    }
+
+private:
+    static constexpr std::size_t kMaxFrame = 4 * 1024 * 1024;
+    static constexpr std::size_t kMaxBuffer = 8 * 1024 * 1024;
+    int m_socket = -1;
+    bool m_connecting = false;
+    int m_pendingReplies = 0;
+    std::string m_incoming;
+    std::string m_outgoing;
+
+    static void appendInt(std::string& dst, std::int32_t value) {
+        dst.append(reinterpret_cast<const char*>(&value), sizeof(value));
+    }
+    static bool readInt(const std::string& src, std::size_t& pos, std::int32_t& value) {
+        if (pos + sizeof(value) > src.size()) return false;
+        std::memcpy(&value, src.data() + pos, sizeof(value));
+        pos += sizeof(value);
+        return true;
+    }
+    static bool readDouble(const std::string& src, std::size_t& pos, double& value) {
+        if (pos + sizeof(value) > src.size()) return false;
+        std::memcpy(&value, src.data() + pos, sizeof(value));
+        pos += sizeof(value);
+        return std::isfinite(value);
+    }
+    static bool readString(const std::string& src, std::size_t& pos, std::string& value) {
+        const auto end = src.find('\0', pos);
+        if (end == std::string::npos) return false;
+        value.assign(src, pos, end - pos);
+        pos = end + 1;
+        return true;
+    }
+    void queueUpdate(const char* name, const char* type) {
+        std::string payload("update");
+        payload.push_back('\0');
+        payload += name; payload.push_back('\0');
+        payload += type; payload.push_back('\0');
+        payload.push_back('\0');
+        appendInt(m_outgoing, static_cast<std::int32_t>(payload.size()));
+        m_outgoing += payload;
+    }
+    bool connectNonblocking() {
+        const int port = p_port.getValue();
+        if (port <= 0 || port > 65535) return false;
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_port = htons(static_cast<std::uint16_t>(port));
+        if (::inet_pton(AF_INET, p_host.getValue().c_str(), &address.sin_addr) != 1) return false;
+        m_socket = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (m_socket < 0) return false;
+        const int flags = ::fcntl(m_socket, F_GETFL, 0);
+        if (flags < 0 || ::fcntl(m_socket, F_SETFL, flags | O_NONBLOCK) < 0) {
+            disconnect(); return false;
+        }
+        if (::connect(m_socket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0) {
+            d_connected.setValue(true);
+            return true;
+        }
+        if (errno == EINPROGRESS) {
+            m_connecting = true;
+            return true;
+        }
+        disconnect();
+        return false;
+    }
+    bool readReply(const std::string& packet) {
+        if (packet.empty() || packet[0] != 'u') return false;
+        std::size_t pos = 1;
+        std::string name, type, templ;
+        std::int32_t revision = 0, count = 0;
+        if (!readString(packet, pos, name) || !readString(packet, pos, type) ||
+            !readString(packet, pos, templ) || !readInt(packet, pos, revision) ||
+            !readInt(packet, pos, count) || count < 0 || count > 50000 || !templ.empty()) return false;
+        if (name == "optitrack" && type == "NetworkPosition") {
+            if (packet.size() - pos != static_cast<std::size_t>(count) * 3 * sizeof(double)) return false;
+            std::vector<Vec3d> markers;
+            markers.reserve(static_cast<std::size_t>(count));
+            for (int i = 0; i < count; ++i) {
+                double xyz[3];
+                for (double& value : xyz) if (!readDouble(packet, pos, value)) return false;
+                markers.emplace_back(xyz[0], xyz[1], xyz[2]);
+            }
+            d_trackedMarkers.setValue(markers);
+        } else if (name == "rigid" && type == "NetworkRigid") {
+            if (packet.size() - pos != static_cast<std::size_t>(count) * 7 * sizeof(double)) return false;
+            std::vector<Rigid> rigids;
+            rigids.reserve(static_cast<std::size_t>(count));
+            for (int i = 0; i < count; ++i) {
+                double pose[7];
+                for (double& value : pose) if (!readDouble(packet, pos, value)) return false;
+                const double norm = std::sqrt(pose[3]*pose[3] + pose[4]*pose[4] +
+                                              pose[5]*pose[5] + pose[6]*pose[6]);
+                if (!std::isfinite(norm) || norm < 1e-12) return false;
+                rigids.emplace_back(Vec3d(pose[0], pose[1], pose[2]),
+                    Quatd(pose[3]/norm, pose[4]/norm, pose[5]/norm, pose[6]/norm));
+            }
+            d_trackedRigidMarkers.setValue(rigids);
+        } else return false;
+        if (m_pendingReplies > 0) --m_pendingReplies;
+        return true;
+    }
+    void disconnect() {
+        if (m_socket >= 0) ::close(m_socket);
+        m_socket = -1;
+        m_connecting = false;
+        m_pendingReplies = 0;
+        m_incoming.clear();
+        m_outgoing.clear();
+        d_connected.setValue(false);
+        d_trackedMarkers.setValue(std::vector<Vec3d>{});
+        d_trackedRigidMarkers.setValue(std::vector<Rigid>{});
+    }
 };
 
 } // namespace assist::optitrack

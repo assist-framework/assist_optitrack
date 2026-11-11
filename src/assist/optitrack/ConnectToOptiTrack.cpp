@@ -7,6 +7,9 @@ namespace assist::optitrack {
 int OptiTrackSceneStreamerClass = core::ObjectFactory::RegisterObject()
     .add<OptiTrackSceneStreamer>("OptiTrackSceneStreamer");
 
+int OptiTrackSceneReceiverClass = core::ObjectFactory::RegisterObject()
+    .add<OptiTrackSceneReceiver>("OptiTrackSceneReceiver");
+
 
 int ConnectToOptiTrackClass = core::ObjectFactory::RegisterObject()
 .add<ConnectToOptiTrack>("ConnectToOptiTrack");
