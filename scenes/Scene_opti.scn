@@ -1,0 +1,9 @@
+<?xml version="1.0" ?>
+ 	
+ 	<Node name="root" dt="0.01" gravity="0 0 -9.81">
+ 		<RequiredPlugin name="ConnectToOptiTrack" pluginName="ConnectToOptiTrack" /> 
+ 	
+ 		<ConnectToOptiTrack  name="Connect" drawMarkers="0.01" drawTrackedMarkersColor="1 0 1 1" />
+ 		<MechanicalObject template="Vec3" name="Markers" position="@Connect.TrackedMarkers" /> 		
+ 	
+ 	</Node>
