@@ -23,11 +23,13 @@ file(GLOB_RECURSE SCENES_FILES
 )
 
 find_package(assist_core REQUIRED)
+find_package(Sofa.Core REQUIRED)
 find_package(Threads REQUIRED)
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${SCENES_FILES})
 target_link_libraries(${PROJECT_NAME}
     assist_core
+    Sofa.Core
     Threads::Threads
 )
 
