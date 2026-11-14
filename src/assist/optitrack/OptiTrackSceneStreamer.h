@@ -1,6 +1,7 @@
 #pragma once
 
 #include <assist/optitrack/ConnectToOptiTrack.h>
+#include <assist/optitrack/OptiTrackWireCodec.h>
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/Base.h>
 
@@ -65,50 +66,30 @@ private:
         std::string outgoing;
         explicit Client(int socket) : fd(socket) {}
     };
-    static constexpr std::size_t kMaxFrame = 4 * 1024 * 1024;
-    static constexpr std::size_t kMaxBuffered = 8 * 1024 * 1024;
+    static constexpr std::size_t kMaxFrame = wire::kMaxFrame;
+    static constexpr std::size_t kMaxBuffered = wire::kMaxBuffered;
     static constexpr const char* kPositionName = "optitrack";
     static constexpr const char* kRigidName = "rigid";
     static constexpr const char* kPositionType = "NetworkPosition";
     static constexpr const char* kRigidType = "NetworkRigid";
 
     static void appendInt(std::string& dst, std::int32_t value) {
-        dst.append(reinterpret_cast<const char*>(&value), sizeof(value));
+        wire::appendInt(dst, value);
     }
     static void appendDouble(std::string& dst, double value) {
-        dst.append(reinterpret_cast<const char*>(&value), sizeof(value));
-    }
-    // The old WriteAccessor::write(std::string) sends bytes and a trailing NUL.
-    static void appendString(std::string& dst, const std::string& value) {
-        dst.append(value);
-        dst.push_back('\0');
-    }
-    static bool readString(const std::string& src, std::size_t& pos, std::string& value) {
-        const auto end = src.find('\0', pos);
-        if (end == std::string::npos) return false;
-        value.assign(src, pos, end - pos);
-        pos = end + 1;
-        return true;
+        wire::appendDouble(dst, value);
     }
     static void appendObjectId(std::string& response, const char* name,
                                const char* type, std::int32_t revision) {
-        appendString(response, name);
-        appendString(response, type);
-        appendString(response, ""); // Non-templated legacy SOFA component.
-        appendInt(response, revision);
+        wire::appendObjectId(response, name, type, revision);
     }
-    // DataSocket::flush() sends an int32 payload size then the bytes.
     static bool queueFrame(Client& client, const std::string& response) {
-        if (response.size() > kMaxFrame || client.outgoing.size() + response.size() + 4 > kMaxBuffered)
-            return false;
-        appendInt(client.outgoing, static_cast<std::int32_t>(response.size()));
-        client.outgoing += response;
-        return true;
+        return wire::queueFrame(client.outgoing, response);
     }
     bool serviceRequest(Client& client, const std::string& request) {
         std::size_t pos = 0;
         std::string command;
-        if (!readString(request, pos, command)) return false;
+        if (!wire::readString(request, pos, command)) return false;
         std::string response;
         if (command == "info" && pos == request.size()) {
             response.push_back('i');
@@ -119,8 +100,8 @@ private:
         }
         if (command != "update") return false;
         std::string name, type, templ;
-        if (!readString(request, pos, name) || !readString(request, pos, type) ||
-            !readString(request, pos, templ) || pos != request.size()) return false;
+        if (!wire::readString(request, pos, name) || !wire::readString(request, pos, type) ||
+            !wire::readString(request, pos, templ) || pos != request.size()) return false;
         if (!templ.empty()) return true;
         const bool isPosition = name == kPositionName && type == kPositionType;
         const bool isRigid = name == kRigidName && type == kRigidType;
@@ -160,15 +141,11 @@ private:
             client.incoming.append(buffer, static_cast<std::size_t>(count));
         }
         for (;;) {
-            if (client.incoming.size() < sizeof(std::int32_t)) break;
-            std::int32_t size = 0;
-            std::memcpy(&size, client.incoming.data(), sizeof(size));
-            if (size < 1 || static_cast<std::size_t>(size) > kMaxFrame) return false;
-            const std::size_t frameSize = sizeof(size) + static_cast<std::size_t>(size);
-            if (client.incoming.size() < frameSize) break;
-            std::string request = client.incoming.substr(sizeof(size), static_cast<std::size_t>(size));
-            client.incoming.erase(0, frameSize);
-            if (!serviceRequest(client, request)) return false;
+            std::string request;
+            const auto state = wire::takeFrame(client.incoming, request);
+            if (state == wire::FrameState::NeedMore) break;
+            if (state == wire::FrameState::Invalid ||
+                !serviceRequest(client, request)) return false;
         }
         return true;
     }
@@ -300,17 +277,13 @@ public:
             }
             m_incoming.append(buffer, static_cast<std::size_t>(count));
         }
-        while (m_incoming.size() >= sizeof(std::int32_t)) {
-            std::int32_t size = 0;
-            std::memcpy(&size, m_incoming.data(), sizeof(size));
-            if (size <= 0 || static_cast<std::size_t>(size) > kMaxFrame) {
+        for (;;) {
+            std::string packet;
+            const auto state = wire::takeFrame(m_incoming, packet);
+            if (state == wire::FrameState::NeedMore) break;
+            if (state == wire::FrameState::Invalid || !readReply(packet)) {
                 disconnect(); return;
             }
-            const std::size_t total = sizeof(size) + static_cast<std::size_t>(size);
-            if (m_incoming.size() < total) break;
-            const std::string packet = m_incoming.substr(sizeof(size), static_cast<std::size_t>(size));
-            m_incoming.erase(0, total);
-            if (!readReply(packet)) { disconnect(); return; }
         }
     }
 
@@ -324,26 +297,16 @@ private:
     std::string m_outgoing;
 
     static void appendInt(std::string& dst, std::int32_t value) {
-        dst.append(reinterpret_cast<const char*>(&value), sizeof(value));
+        wire::appendInt(dst, value);
     }
     static bool readInt(const std::string& src, std::size_t& pos, std::int32_t& value) {
-        if (pos + sizeof(value) > src.size()) return false;
-        std::memcpy(&value, src.data() + pos, sizeof(value));
-        pos += sizeof(value);
-        return true;
+        return wire::readInt(src, pos, value);
     }
     static bool readDouble(const std::string& src, std::size_t& pos, double& value) {
-        if (pos + sizeof(value) > src.size()) return false;
-        std::memcpy(&value, src.data() + pos, sizeof(value));
-        pos += sizeof(value);
-        return std::isfinite(value);
+        return wire::readDouble(src, pos, value);
     }
     static bool readString(const std::string& src, std::size_t& pos, std::string& value) {
-        const auto end = src.find('\0', pos);
-        if (end == std::string::npos) return false;
-        value.assign(src, pos, end - pos);
-        pos = end + 1;
-        return true;
+        return wire::readString(src, pos, value);
     }
     void queueUpdate(const char* name, const char* type) {
         std::string payload("update");
