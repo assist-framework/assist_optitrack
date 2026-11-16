@@ -1,5 +1,5 @@
 @plugins:
-    assist_sofa, ConnectToOptiTrack
+    assist_sofa, OptiTrackPlugin
 @assist:
     SofaRoot0 : SofaRoot
         @xml [
