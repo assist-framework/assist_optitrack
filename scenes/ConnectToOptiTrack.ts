@@ -1,6 +1,13 @@
+// Receive OptiTrack marker and rigid-body measurements on the current ASSIST scheduler.
+
 @plugins:
-    assist_sofa, OptiTrackPlugin
+    assist_sofa, assist_optitrack
 @assist:
+    Clock : RTScheduler
+
+    Optitrack : ConnectToOptiTrack
+        .signal ~ Clock.signal
+
     SofaRoot0 : SofaRoot
         @xml [
             <?xml version="1.0"?>
@@ -8,8 +15,6 @@
                 <VisualStyle displayFlags="hideVisualModels showBehaviorModels showMappings showForceFields" />
             
                 
-            
-                <ConnectToOptiTrack name="optitrack" drawScale="0.001" />
             
             </Node>
         ]
