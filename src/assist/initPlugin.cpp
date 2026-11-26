@@ -3,8 +3,8 @@
 
 namespace assist::optitrack {
 
-static void initPlugin(void) __attribute__((constructor));
-static void initPlugin(void) {
-}
+static const bool initPluginAtLoad = []() {
+    return true;
+}();
 
 }
