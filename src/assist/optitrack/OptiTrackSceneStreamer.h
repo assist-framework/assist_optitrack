@@ -5,19 +5,12 @@
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/Base.h>
 
-#include <cerrno>
 #include <cstdint>
 #include <cstring>
 #include <cmath>
-#include <arpa/inet.h>
-#include <poll.h>
 #include <string>
 #include <utility>
 #include <vector>
-#include <fcntl.h>
-#include <netinet/in.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 namespace assist::optitrack {
 
@@ -41,8 +34,8 @@ public:
         , d_trackedRigidMarkers(_init("trackedRigidMarkers", "Tracked rigid poses")) {}
 
     ~OptiTrackSceneStreamer() override {
-        for (const Client& client : m_clients) ::close(client.fd);
-        if (m_listener >= 0) ::close(m_listener);
+        for (const Client& client : m_clients) socket_detail::closeSocket(client.fd);
+        if (m_listener != socket_detail::invalid) socket_detail::closeSocket(m_listener);
     }
 
     void on_any_signal() override {
@@ -53,7 +46,7 @@ public:
             if (readRequests(*it) && flushReplies(*it)) {
                 ++it;
             } else {
-                ::close(it->fd);
+                socket_detail::closeSocket(it->fd);
                 it = m_clients.erase(it);
             }
         }
@@ -61,10 +54,10 @@ public:
 
 private:
     struct Client {
-        int fd;
+        socket_detail::Socket fd;
         std::string incoming;
         std::string outgoing;
-        explicit Client(int socket) : fd(socket) {}
+        explicit Client(socket_detail::Socket socket) : fd(socket) {}
     };
     static constexpr std::size_t kMaxFrame = wire::kMaxFrame;
     static constexpr std::size_t kMaxBuffered = wire::kMaxBuffered;
@@ -129,11 +122,11 @@ private:
     bool readRequests(Client& client) {
         char buffer[8192];
         for (;;) {
-            const ssize_t count = ::recv(client.fd, buffer, sizeof(buffer), MSG_DONTWAIT);
+            const auto count = socket_detail::receive(client.fd, buffer, sizeof(buffer));
             if (count == 0) return false;
             if (count < 0) {
-                if (errno == EINTR) continue;
-                if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                if (socket_detail::lastError() == socket_detail::interrupted) continue;
+                if (socket_detail::retryLater(socket_detail::lastError())) break;
                 return false;
             }
             if (client.incoming.size() + static_cast<std::size_t>(count) > kMaxBuffered)
@@ -151,11 +144,11 @@ private:
     }
     bool flushReplies(Client& client) {
         while (!client.outgoing.empty()) {
-            const ssize_t count = ::send(client.fd, client.outgoing.data(),
-                                         client.outgoing.size(), MSG_DONTWAIT | MSG_NOSIGNAL);
+            const auto count = socket_detail::send(client.fd, client.outgoing.data(),
+                                         client.outgoing.size());
             if (count < 0) {
-                if (errno == EINTR) continue;
-                return errno == EAGAIN || errno == EWOULDBLOCK;
+                if (socket_detail::lastError() == socket_detail::interrupted) continue;
+                return socket_detail::retryLater(socket_detail::lastError());
             }
             if (count == 0) return false;
             client.outgoing.erase(0, static_cast<std::size_t>(count));
@@ -163,37 +156,41 @@ private:
         return true;
     }
     bool ensureListening() {
-        if (m_listener >= 0) return true;
+        if (m_listener != socket_detail::invalid) return true;
         const int port = d_port.getValue();
-        if (port <= 0 || port > 65535) return false;
-        int socket = ::socket(AF_INET, SOCK_STREAM, 0);
-        if (socket < 0) return false;
+        if (port <= 0 || port > 65535 || !socket_detail::initialize()) return false;
+        const auto socket = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (socket == socket_detail::invalid) return false;
         int reuse = 1;
-        ::setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+        ::setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&reuse), sizeof(reuse));
         sockaddr_in addr{};
         addr.sin_family = AF_INET;
         addr.sin_addr.s_addr = htonl(INADDR_ANY);
         addr.sin_port = htons(static_cast<std::uint16_t>(port));
         if (::bind(socket, reinterpret_cast<const sockaddr*>(&addr), sizeof(addr)) != 0 ||
-            ::listen(socket, 8) != 0) { ::close(socket); return false; }
-        const int flags = ::fcntl(socket, F_GETFL, 0);
-        if (flags >= 0) ::fcntl(socket, F_SETFL, flags | O_NONBLOCK);
+            ::listen(socket, 8) != 0) { socket_detail::closeSocket(socket); return false; }
+        if (!socket_detail::nonblocking(socket)) {
+            socket_detail::closeSocket(socket);
+            return false;
+        }
         m_listener = socket;
         return true;
     }
     void acceptClients() {
         for (;;) {
-            int client = ::accept(m_listener, nullptr, nullptr);
-            if (client < 0) {
-                if (errno == EINTR) continue;
+            const auto client = ::accept(m_listener, nullptr, nullptr);
+            if (client == socket_detail::invalid) {
+                if (socket_detail::lastError() == socket_detail::interrupted) continue;
                 break;
             }
-            const int flags = ::fcntl(client, F_GETFL, 0);
-            if (flags >= 0) ::fcntl(client, F_SETFL, flags | O_NONBLOCK);
+            if (!socket_detail::nonblocking(client)) {
+                socket_detail::closeSocket(client);
+                continue;
+            }
             m_clients.emplace_back(client);
         }
     }
-    int m_listener = -1;
+    socket_detail::Socket m_listener = socket_detail::invalid;
     std::int32_t m_revision = -1;
     std::vector<Client> m_clients;
 };
@@ -225,7 +222,7 @@ public:
     // operating-system socket: publishing DataOut values here can dereference
     // invalid graph state and crash the native scene runner.
     ~OptiTrackSceneReceiver() override {
-        if (m_socket >= 0) ::close(m_socket);
+        if (m_socket != socket_detail::invalid) socket_detail::closeSocket(m_socket);
     }
 
     static const char* getDescription() {
@@ -233,15 +230,12 @@ public:
     }
 
     void on_any_signal() override {
-        if (m_socket < 0 && !connectNonblocking()) return;
+        if (m_socket == socket_detail::invalid && !connectNonblocking()) return;
         if (m_connecting) {
-            pollfd pfd{};
-            pfd.fd = m_socket;
-            pfd.events = POLLOUT;
-            if (::poll(&pfd, 1, 0) <= 0) return;
+            if (!socket_detail::connectReady(m_socket)) return;
             int error = 0;
-            socklen_t n = sizeof(error);
-            if (::getsockopt(m_socket, SOL_SOCKET, SO_ERROR, &error, &n) < 0 || error != 0) {
+            socket_detail::SocketLength n = sizeof(error);
+            if (::getsockopt(m_socket, SOL_SOCKET, SO_ERROR, reinterpret_cast<char*>(&error), &n) < 0 || error != 0) {
                 disconnect();
                 return;
             }
@@ -254,10 +248,10 @@ public:
             m_pendingReplies = 2;
         }
         while (!m_outgoing.empty()) {
-            const ssize_t count = ::send(m_socket, m_outgoing.data(), m_outgoing.size(), MSG_DONTWAIT | MSG_NOSIGNAL);
+            const auto count = socket_detail::send(m_socket, m_outgoing.data(), m_outgoing.size());
             if (count < 0) {
-                if (errno == EINTR) continue;
-                if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                if (socket_detail::lastError() == socket_detail::interrupted) continue;
+                if (socket_detail::retryLater(socket_detail::lastError())) break;
                 disconnect(); return;
             }
             if (count == 0) { disconnect(); return; }
@@ -265,11 +259,11 @@ public:
         }
         char buffer[8192];
         for (;;) {
-            const ssize_t count = ::recv(m_socket, buffer, sizeof(buffer), MSG_DONTWAIT);
+            const auto count = socket_detail::receive(m_socket, buffer, sizeof(buffer));
             if (count == 0) { disconnect(); return; }
             if (count < 0) {
-                if (errno == EINTR) continue;
-                if (errno == EAGAIN || errno == EWOULDBLOCK) break;
+                if (socket_detail::lastError() == socket_detail::interrupted) continue;
+                if (socket_detail::retryLater(socket_detail::lastError())) break;
                 disconnect(); return;
             }
             if (m_incoming.size() + static_cast<std::size_t>(count) > kMaxBuffer) {
@@ -290,7 +284,7 @@ public:
 private:
     static constexpr std::size_t kMaxFrame = 4 * 1024 * 1024;
     static constexpr std::size_t kMaxBuffer = 8 * 1024 * 1024;
-    int m_socket = -1;
+    socket_detail::Socket m_socket = socket_detail::invalid;
     bool m_connecting = false;
     int m_pendingReplies = 0;
     std::string m_incoming;
@@ -319,22 +313,21 @@ private:
     }
     bool connectNonblocking() {
         const int port = p_port.getValue();
-        if (port <= 0 || port > 65535) return false;
+        if (port <= 0 || port > 65535 || !socket_detail::initialize()) return false;
         sockaddr_in address{};
         address.sin_family = AF_INET;
         address.sin_port = htons(static_cast<std::uint16_t>(port));
         if (::inet_pton(AF_INET, p_host.getValue().c_str(), &address.sin_addr) != 1) return false;
         m_socket = ::socket(AF_INET, SOCK_STREAM, 0);
-        if (m_socket < 0) return false;
-        const int flags = ::fcntl(m_socket, F_GETFL, 0);
-        if (flags < 0 || ::fcntl(m_socket, F_SETFL, flags | O_NONBLOCK) < 0) {
+        if (m_socket == socket_detail::invalid) return false;
+        if (!socket_detail::nonblocking(m_socket)) {
             disconnect(); return false;
         }
         if (::connect(m_socket, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0) {
             d_connected.setValue(true);
             return true;
         }
-        if (errno == EINPROGRESS) {
+        if (socket_detail::lastError() == socket_detail::inProgress) {
             m_connecting = true;
             return true;
         }
@@ -378,8 +371,8 @@ private:
         return true;
     }
     void disconnect() {
-        if (m_socket >= 0) ::close(m_socket);
-        m_socket = -1;
+        if (m_socket != socket_detail::invalid) socket_detail::closeSocket(m_socket);
+        m_socket = socket_detail::invalid;
         m_connecting = false;
         m_pendingReplies = 0;
         m_incoming.clear();

@@ -1,9 +1,7 @@
 #pragma once
 
-#include <sys/socket.h>
+#include <assist/optitrack/OptiTrackSocket.h>
 #include <string>
-#include <netdb.h>
-#include <unistd.h>
 
 #include <assist/core/model/nodes/SimpleTaskNode.h>
 #include <assist/core/model/Base.h>
@@ -13,13 +11,9 @@
 #include <atomic>
 #include <thread>
 
-typedef int SOCKET;
-#define SOCKET_ERROR                -1
-#define max_Size    1000
-#define OPTITRACK_MAXBUFLEN 1000
-#define INVALID_SOCKET -1
-
 namespace assist::optitrack {
+
+constexpr int OPTITRACK_MAXBUFLEN = 1000;
 
 //using namespace ros2;
 
@@ -59,17 +53,18 @@ public:
 
     std::atomic<int> m_readyThread;
     std::thread * m_thread;
-    bool m_runThread;
+    std::atomic<bool> m_runThread{false};
 };
 
 class OptiTrack_thread{
 public:
-    SOCKET m_dataSocket;
+    socket_detail::Socket m_dataSocket;
     typedef core::Rigid<3,double> Rigid3dTypes;
     typedef Rigid3dTypes::Coord Rigid;
 
 
     void init(const char * addr,int port);
+    void closeSocket();
     void threadReceiveFunction();
     void unpack(char* pData);
 
@@ -77,11 +72,12 @@ public:
     char m_threadData[OPTITRACK_MAXBUFLEN];
 
     OptiTrack_thread(ConnectToOptiTrack *Opti_Classe, const std::string & addr, int port)
-        :m_dataSocket(INVALID_SOCKET)
+        :m_dataSocket(socket_detail::invalid)
     {
         this->simu = Opti_Classe;
         init(addr.c_str(),port);
-        threadReceiveFunction();
+        if (m_dataSocket != socket_detail::invalid)
+            threadReceiveFunction();
         simu->release();
     }
 
@@ -91,7 +87,7 @@ public:
             threadReceiveFunction() ;
         }
 
-        if (m_dataSocket != INVALID_SOCKET) close(m_dataSocket);
+        closeSocket();
     }
 
     ConnectToOptiTrack *simu;

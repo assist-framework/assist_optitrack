@@ -1,7 +1,5 @@
 #pragma once
 
-#include <arpa/inet.h>
-#include <sys/socket.h>
 #include <assist/optitrack/ConnectToOptiTrack.h>
 #include <assist/core/model/tasks/LocalTask.h>
 #include <stdio.h>
@@ -92,34 +90,39 @@ bool ConnectToOptiTrack::acquired()
 ////Thread functions
 void OptiTrack_thread::init(const char *addr, int port) {
     int retval;
-    in_addr MultiCastAddress;
-
-    MultiCastAddress.s_addr = inet_addr(addr);
+    if (!socket_detail::initialize()) {
+        std::cerr << "ERROR: socket initialization failed" << std::endl;
+        return;
+    }
+    in_addr MultiCastAddress{};
+    if (inet_pton(AF_INET, addr, &MultiCastAddress) != 1) {
+        std::cerr << "ERROR: invalid OptiTrack IPv4 address: " << addr << std::endl;
+        return;
+    }
 
     // Creation du socket m_DataSocket
     m_dataSocket = socket(AF_INET, SOCK_DGRAM, 0);
-    if (m_dataSocket == INVALID_SOCKET) {
+    if (m_dataSocket == socket_detail::invalid) {
         std::cerr << "ERROR: socket unsuccessful" << std::endl;
-        close(m_dataSocket);
         return;
     }
 
     // allow multiple clients on same machine to use address/port
     int value = 1;
     retval    = setsockopt(m_dataSocket, SOL_SOCKET, SO_REUSEADDR, (char *)&value, sizeof(value));
-    if (retval == SOCKET_ERROR) {
+    if (retval < 0) {
         std::cerr << "ERROR: Socket Creation Failed" << std::endl;
-        close(m_dataSocket);
+        closeSocket();
         return;
     }
 
     memset(&m_mySocketAddr, 0, sizeof(m_mySocketAddr));
     m_mySocketAddr.sin_family      = AF_INET;
-    m_mySocketAddr.sin_port        = htons(port);
+    m_mySocketAddr.sin_port        = htons(static_cast<unsigned short>(port));
     m_mySocketAddr.sin_addr.s_addr = htonl(INADDR_ANY);
-    if (bind(m_dataSocket, (struct sockaddr *)&m_mySocketAddr, sizeof(struct sockaddr)) == SOCKET_ERROR) {
+    if (bind(m_dataSocket, (struct sockaddr *)&m_mySocketAddr, sizeof(struct sockaddr)) < 0) {
         std::cerr << "ERROR: Bind Failed" << std::endl;
-        close(m_dataSocket);
+        closeSocket();
         return;
     }
 
@@ -128,34 +131,47 @@ void OptiTrack_thread::init(const char *addr, int port) {
     Mreq.imr_multiaddr        = MultiCastAddress;
     Mreq.imr_interface.s_addr = htonl(INADDR_ANY);
     retval                    = setsockopt(m_dataSocket, IPPROTO_IP, IP_ADD_MEMBERSHIP, (char *)&Mreq, sizeof(Mreq));
-    if (retval == SOCKET_ERROR) {
+    if (retval < 0) {
         std::cerr << "ERROR: join multicast group Failed " << addr << std::endl;
-        close(m_dataSocket);
+        closeSocket();
         return;
     }
 
 //    std::cout << "Mreq:" << Mreq.imr_interface.s_addr << std::endl;
 
-    struct timeval tv;
-    tv.tv_sec  = 0;
-    tv.tv_usec = 100000;
-    if (int err = setsockopt(m_dataSocket, SOL_SOCKET, SO_RCVTIMEO, (char *)&tv, sizeof(tv))) {
+#ifdef _WIN32
+    const DWORD timeout = 100;
+#else
+    const timeval timeout{0, 100000};
+#endif
+    if (int err = setsockopt(m_dataSocket, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout), sizeof(timeout))) {
         std::cerr << "ERROR: setsockopt unsuccessful " << err << std::endl;
-        close(m_dataSocket);
+        closeSocket();
         return;
     }
 
     simu->m_runThread = true;
 }
 
+void OptiTrack_thread::closeSocket() {
+    if (m_dataSocket == socket_detail::invalid)
+        return;
+    socket_detail::closeSocket(m_dataSocket);
+    m_dataSocket = socket_detail::invalid;
+}
+
 void OptiTrack_thread::threadReceiveFunction() {
     int status = recvfrom(m_dataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0, NULL, NULL);
 
     //    int status = recv(m_dataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0);
-    if (status == SOCKET_ERROR) {
+    if (status < 0) {
+#ifdef _WIN32
+        std::cerr << "Winsock error: " << WSAGetLastError() << std::endl;
+#else
         std::cout << "error: " << strerror(errno) << std::endl;
+#endif
         std::cerr << "ERROR(OptiTrack_thread): recvfrom unsuccessful !" << std::endl;
-        close(m_dataSocket);
+        closeSocket();
         simu->m_runThread = false;
         return;
     }   

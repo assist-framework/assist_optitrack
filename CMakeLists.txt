@@ -34,5 +34,9 @@ target_link_libraries(${PROJECT_NAME}
 )
 
 
+if(WIN32)
+    target_link_libraries(${PROJECT_NAME} ws2_32)
+endif()
+
 assist_create_plugin(${PROJECT_NAME})
 
