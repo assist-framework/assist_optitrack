@@ -166,8 +166,15 @@ void OptiTrack_thread::threadReceiveFunction() {
     //    int status = recv(m_dataSocket, m_threadData, OPTITRACK_MAXBUFLEN, 0);
     if (status < 0) {
 #ifdef _WIN32
-        std::cerr << "Winsock error: " << WSAGetLastError() << std::endl;
+        const int socketError = WSAGetLastError();
+        // A receive timeout means that Motive has not sent a frame yet. Keep
+        // the multicast socket alive and retry on the next receive.
+        if (socketError == WSAETIMEDOUT || socketError == WSAEWOULDBLOCK)
+            return;
+        std::cerr << "Winsock error: " << socketError << std::endl;
 #else
+        if (errno == EAGAIN || errno == EWOULDBLOCK || errno == ETIMEDOUT)
+            return;
         std::cout << "error: " << strerror(errno) << std::endl;
 #endif
         std::cerr << "ERROR(OptiTrack_thread): recvfrom unsuccessful !" << std::endl;
