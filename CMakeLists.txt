@@ -23,13 +23,16 @@ file(GLOB_RECURSE SCENES_FILES
 )
 
 find_package(assist_core REQUIRED)
-find_package(Sofa.Core REQUIRED)
+find_package(Eigen3 REQUIRED)
 find_package(Threads REQUIRED)
+
+list(APPEND SOURCE_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/assist/optitrack/MarkerPrincipalFrame.cpp")
 
 add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES} ${HEADER_FILES} ${SCENES_FILES})
 target_link_libraries(${PROJECT_NAME}
     assist_core
-    Sofa.Core
+    Eigen3::Eigen
     Threads::Threads
 )
 
@@ -39,4 +42,3 @@ if(WIN32)
 endif()
 
 assist_create_plugin(${PROJECT_NAME})
-

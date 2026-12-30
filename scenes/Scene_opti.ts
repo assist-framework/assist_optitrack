@@ -5,9 +5,11 @@
 @assist:
     Clock : RTScheduler
 
+    ConnectMarkerPositions : std::vector<assist::core::Vec<3,double>,std::allocator<assist::core::Vec<3,double>>>
+
     Connect : ConnectToOptiTrack
         .signal ~ Clock.signal
-        .trackedMarkers ~ SofaRoot0.tracked_markers
+        .trackedMarkers ~ ConnectMarkerPositions.value
 
     SofaRoot0 : SofaRoot
         @xml [
@@ -21,3 +23,4 @@
              	</Node>
         ]
         ./Markers.position < tracked_markers
+        .tracked_markers ~ ConnectMarkerPositions.value
